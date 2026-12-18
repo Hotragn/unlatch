@@ -146,7 +146,7 @@ export type MoveState = 'available' | 'hidden' | 'checked-on-submit' | 'unknown'
 export type Confidence = 'verified' | 'computed' | 'disagrees';
 
 export interface Audience {
-  kind: 'role' | 'group' | 'user' | 'field' | 'permission' | 'assignee' | 'reporter';
+  kind: 'role' | 'group' | 'user' | 'field' | 'permission' | 'assignee' | 'reporter' | 'project-admins';
   id: string;
   name: string;
   members?: Member[];

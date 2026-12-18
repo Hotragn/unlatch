@@ -302,8 +302,14 @@ export class JiraGateway {
     else if (audience.kind === 'user') users.push({ accountId: audience.id });
     else if (audience.kind === 'reporter') reporter = true;
     else if (audience.kind === 'assignee') assignee = true;
+    else if (audience.kind === 'project-admins') {
+      const proj = await this.jira.asApp(p`/rest/api/3/project/${issueKey.split('-')[0]}`);
+      if (ok(proj) && proj.body?.lead?.accountId) users.push({ accountId: proj.body.lead.accountId });
+    }
 
-    const text = `${fromName} needs someone in ${audience.name} to "${moveName}" ${issueKey}. You can make that move; they can't.`;
+    const text = audience.kind === 'project-admins'
+      ? `${fromName} can't find anyone who can "${moveName}" ${issueKey}. Unlatch checked the workflow rule: the roles or groups allowed to make this move have no members in this project. The Unlatch project page lists every move like this.`
+      : `${fromName} needs someone in ${audience.name} to "${moveName}" ${issueKey}. You can make that move; they can't.`;
     if (users.length || groupIds.length || reporter || assignee) {
       const n = await this.jira.asUser(p`/rest/api/3/issue/${issueKey}/notify`, {
         method: 'POST',
@@ -313,7 +319,7 @@ export class JiraGateway {
     }
     must(await this.jira.asUser(p`/rest/api/3/issue/${issueKey}/comment`, {
       method: 'POST',
-      body: { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: `Waiting on ${audience.name} to "${moveName}". (Sent from Unlatch.)` }] }] } },
+      body: { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: audience.kind === 'project-admins' ? `Nobody in this project can "${moveName}" right now: the roles or groups allowed to make it have no members. A project admin needs to look at it. (Sent from Unlatch.)` : `Waiting on ${audience.name} to "${moveName}". (Sent from Unlatch.)` }] }] } },
     }));
     return 'comment';
   }

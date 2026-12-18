@@ -53,7 +53,8 @@ const MAIN_STATUSES: [string, Cat][] = [
 const SUB_STATUSES: [string, Cat][] = [['To Do', 'TODO'], ['Done', 'DONE']];
 
 /** The workflow definitions, built from status references. Exported for tests. */
-export function practiceWorkflows(ref: Record<string, string>, roleId: string) {
+export function practiceWorkflows(ref: Record<string, string>, roleId: string, opts: { reporterRule?: boolean } = {}) {
+  const reporterRule = opts.reporterRule !== false;
   const t = (id: string, name: string, type: string, to: string, from: string[], extra: Record<string, unknown> = {}) => ({
     id, name, type, toStatusReference: ref[to], description: '', properties: {}, actions: [], triggers: [], validators: [],
     links: from.map((f) => ({ fromStatusReference: ref[f], fromPort: 0, toPort: 1 })),
@@ -91,8 +92,10 @@ export function practiceWorkflows(ref: Record<string, string>, roleId: string) {
       }),
       t('52', 'Close', 'DIRECTED', 'Closed', ['Ordered']),
       t('91', 'Withdraw', 'GLOBAL', 'Rejected', [], {
+        // Atlassian's rule reference says accountIds (allow-reporter) may be limited to
+        // team-managed projects, so the caller can build this without the reporter rule.
         conditions: cond('ANY', [
-          { ruleKey: 'system:restrict-issue-transition', parameters: { accountIds: 'allow-reporter' } },
+          ...(reporterRule ? [{ ruleKey: 'system:restrict-issue-transition', parameters: { accountIds: 'allow-reporter' } }] : []),
           { ruleKey: 'system:restrict-issue-transition', parameters: { permissionKeys: 'ADMINISTER_PROJECTS' } },
         ]),
       }),
@@ -191,9 +194,10 @@ export class PracticeProject {
           }
           const statuses = want.map(([prefix, name, cat]) => ({ id: ref[`${prefix}:${name}:id`], name, statusCategory: cat, statusReference: ref[`${prefix}:${name}:id`], description: '' }));
           if (statuses.some((x) => !x.id)) throw new JiraError(500, 'Jira didn\'t return ids for the new statuses.', 'PRACTICE_STEP');
-          const wf = await must('Creating the workflow', this.jira.asApp('/rest/api/3/workflows/create', {
-            method: 'POST', body: { scope: { type: 'GLOBAL' }, statuses: dedupeStatuses(statuses), workflows: practiceWorkflows(ref, rec.roleId) },
-          }));
+          const body = (reporterRule: boolean) => ({ scope: { type: 'GLOBAL' }, statuses: dedupeStatuses(statuses), workflows: practiceWorkflows(ref, rec!.roleId!, { reporterRule }) });
+          let first = await this.jira.asApp('/rest/api/3/workflows/create', { method: 'POST', body: body(true) });
+          if (first.status === 400) first = await this.jira.asApp('/rest/api/3/workflows/create', { method: 'POST', body: body(false) });
+          const wf = await must('Creating the workflow', Promise.resolve(first));
           rec.workflowIds = (wf?.workflows ?? []).map((w: any) => String(w.id));
           await save();
         }

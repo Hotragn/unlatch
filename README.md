@@ -2,7 +2,7 @@
 
 # Unlatch
 
-**See why a Jira work item won't move for you, and get it moving.**
+**See why a Jira work item won't move for you, and who can move it.**
 
 Unlatch reads the workflow rules your Jira site already has and checks them against you: your roles, your groups, your permissions, the item's fields, its sub-tasks and its history. For every move out of the current status, it tells you whether you can make it. If you can't, it says why in one plain sentence, and it gives you the fix right there: fill the missing field, open the sub-tasks that are holding it up, or ask the role that can make the move. There is nothing to configure. It works on the rules you already have.
 
@@ -14,6 +14,8 @@ In Jira, a move you can't make usually just isn't there. The Approve button is m
 - [JRACLOUD-5705](https://jira.atlassian.com/browse/JRACLOUD-5705) (2005, closed as Won't Do): "displaying 'why' when conditions reject workflow steps".
 - [JRACLOUD-59142](https://jira.atlassian.com/browse/JRACLOUD-59142) (2015, closed as Won't Fix): let users view workflow conditions and validators from the issue page.
 - [JRACLOUD-71970](https://jira.atlassian.com/browse/JRACLOUD-71970) (2019, closed for low engagement): show the transition that sub-tasks block, with an explanation on screen.
+
+Two requests are still open. [JRACLOUD-99812](https://jira.atlassian.com/browse/JRACLOUD-99812) (October 2026) asks to keep role-restricted moves visible to everyone. [ROVO-419](https://jira.atlassian.com/browse/ROVO-419) reports that Rovo can't move a work item when the move has a field validator.
 
 Business teams feel this most, because their workflows are approval chains: purchase requests, contracts, hiring, content sign-off. Atlassian's State of Teams 2025 says teams "waste 25% of their time just searching for answers". "Why can't I approve this?" is one of those answers.
 
@@ -34,6 +36,8 @@ Business teams feel this most, because their workflows are approval chains: purc
 | **Computed from your rules** | Worked out from the rules only: See as, the audit, or when Jira's check didn't answer. |
 | **Jira disagrees** | Unlatch and Jira's check disagree. Unlatch shows Jira's answer and says so. |
 | **Unlatch can't check this rule** | The move depends on another app's rule or a Jira expression. Unlatch never guesses. |
+
+If nobody can make a move at all, for example because the only role allowed has no members, the panel says so: "Nobody in this project can make this move right now." It offers to tell a project admin instead of sending a request nobody receives.
 
 **For admins**, on the project page:
 - **Audit.** Lists moves nobody on the team can make, with the items stuck behind each one:
@@ -96,7 +100,7 @@ The engine is pure and deterministic, so the panel, the audit, the Rovo action, 
 | Anything else | "Unlatch can't check this rule." Jira has the final say. |
 
 ### Privacy
-By default Unlatch names roles and groups, never their members. A Jira admin can turn on names in the settings page. Asking a role sends a Jira notification that the server resolves; the member list never reaches the browser. Unlatch stores only its settings and the practice project record in Forge storage. It has no external egress.
+By default Unlatch names roles and groups, never their members. That is one step past Atlassian's own "Explain workflow", which hides role and group names in conditions. I think it's the right step: project members can already see project role names, and naming the role is what lets you ask it. A Jira admin can turn on names in the settings page. Asking a role sends a Jira notification that the server resolves; the member list never reaches the browser. Unlatch stores only its settings and the practice project record in Forge storage. It has no external egress.
 
 ## Evaluation
 
@@ -113,11 +117,11 @@ These are measured numbers. `npm run eval` reproduces the offline ones.
 | Largest Rovo action answer | 2,659 bytes (limit 20 KB) |
 | Engine time per item, p50 / p95 | 0.012 ms / 0.045 ms |
 
-The reference model is a second, smaller implementation of the common rules. It catches logic slips, and it found one: an empty number field compared with "not equal" was treated as failing. I fixed it in the engine. Both models were written for this project, so this is a consistency check, not ground truth.
+The reference model is a second, smaller implementation of the common rules. It catches logic slips, and it found one: an empty number field compared with "not equal" was treated as failing. I fixed it in the engine. Both models were written for this project, so this is a consistency check, not ground truth. The engine also follows Jira where Jira's behaviour surprises people. For example, the sub-task rule lets a move through when there are no sub-tasks at all; Atlassian confirmed this as "Not a bug" in [JRACLOUD-100341](https://jira.atlassian.com/browse/JRACLOUD-100341), and a test pins it.
 
 **Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
 
-**Tests**: 41 unit and integration tests (`npm test`):
+**Tests**: 45 unit and integration tests (`npm test`):
 - every system rule,
 - the ALL and ANY logic,
 - the oracle merge,

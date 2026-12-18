@@ -118,6 +118,16 @@ export class RestrictIssueTransition extends RuleEvaluator {
       return this.result(true, `You can make this move because ${matched[0]}.`, { audiences });
     }
     const who = list(describe);
+    // When every way through is a role or group we know is empty, asking it goes nowhere.
+    const nobody = audiences.length > 0 && audiences.every((a) => (a.kind === 'role' || a.kind === 'group') && a.memberCount === 0);
+    if (nobody) {
+      const admins: Audience[] = [{ kind: 'project-admins', id: 'project-admins', name: 'a project admin' }];
+      return this.result(false, 'Nobody in this project can make this move right now.', {
+        detail: `Only ${who} can make it, and ${audiences.length > 1 ? 'they have' : 'it has'} no members.`,
+        audiences,
+        fix: { type: 'ask', audiences: admins },
+      });
+    }
     return this.result(false, `Only ${who} can make this move.`, {
       detail: "You're not one of them right now.",
       audiences,

@@ -95,7 +95,7 @@ resolver.define('askAudience', safe(async ({ payload, context }) => {
   const key = issueKey(payload?.issueKey);
   const g = gw();
   const a = payload?.audience ?? {};
-  const allowed = ['role', 'group', 'user', 'assignee', 'reporter'];
+  const allowed = ['role', 'group', 'user', 'assignee', 'reporter', 'project-admins'];
   if (!allowed.includes(a.kind)) throw new JiraError(400, 'Unlatch can only ask a role, a group or a named person.', 'BAD_AUDIENCE');
   const name = await g.displayName(context.accountId);
   const via = await g.ask(key, String(payload?.moveName ?? 'this move'), { kind: a.kind, id: String(a.id ?? ''), name: String(a.name ?? 'the right people') }, name);

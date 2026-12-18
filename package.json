@@ -1,7 +1,7 @@
 {
   "name": "unlatch",
   "version": "1.0.0",
-  "description": "See why a Jira work item won't move for you, and get it moving.",
+  "description": "See why a Jira work item won't move for you, and who can move it.",
   "private": true,
   "license": "MIT",
   "type": "commonjs",

@@ -269,3 +269,33 @@ describe('agent answer', () => {
     expect(JSON.stringify(toAgentAnswer(v)).length).toBeLessThan(20_000);
   });
 });
+
+describe('changes from the novelty re-check', () => {
+  it('says nobody can make the move when the only role is empty, and offers a project admin', () => {
+    const emptyDir = { ...dir, roles: { ...dir.roles, [ROLE.approvers]: { id: ROLE.approvers, name: 'Finance approvers', members: [] } } };
+    const v = evaluateIssue({ workflow: wf, issue: issue(S.awaiting), viewer: priya, directory: emptyDir, now });
+    const r = move(v, 'Approve').reasons[0];
+    expect(r.sentence).toBe('Nobody in this project can make this move right now.');
+    expect(r.detail).toBe('Only the Finance approvers role can make it, and it has no members.');
+    expect(r.fix).toEqual({ type: 'ask', audiences: [{ kind: 'project-admins', id: 'project-admins', name: 'a project admin' }] });
+    expect(toAgentAnswer(v, 'Approved').moves[0].ask).toEqual(['a project admin (nobody in this project holds the role)']);
+  });
+
+  it('does not say nobody when member data is unknown', () => {
+    const unknownDir = { ...dir, roles: { ...dir.roles, [ROLE.approvers]: { id: ROLE.approvers, name: 'Finance approvers' } } };
+    const v = evaluateIssue({ workflow: wf, issue: issue(S.awaiting), viewer: priya, directory: unknownDir, now });
+    expect(move(v, 'Approve').reasons[0].sentence).toBe('Only the Finance approvers role can make this move.');
+  });
+
+  it('gives agents transition and field ids', () => {
+    const v = evaluateIssue({ workflow: wf, issue: issue(S.approved), viewer: sam, directory: dir, now });
+    const m = toAgentAnswer(v, 'Sent to supplier').moves[0];
+    expect(m.transitionId).toBe('41');
+    expect(m.needs).toEqual([{ fieldId: F.costCentre, name: 'Cost centre' }, { fieldId: F.poNumber, name: 'PO number' }]);
+  });
+
+  it('lets the sub-task rule pass when there are no sub-tasks, as Jira does (JRACLOUD-100341, Not a bug)', () => {
+    const v = evaluateIssue({ workflow: wf, issue: issue(S.sent, { children: [] }), viewer: sam, directory: dir, now });
+    expect(move(v, 'Close').state).toBe('available');
+  });
+});

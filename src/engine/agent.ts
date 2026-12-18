@@ -4,12 +4,14 @@
 import type { IssueVerdict, MoveVerdict } from './types';
 
 export interface AgentMove {
+  transitionId: string;
   name: string;
   to: string;
   state: MoveVerdict['state'];
   confidence: MoveVerdict['confidence'];
   why: string[];
-  needs: string[];
+  /** Fields to fill before the move passes, with the ids an agent needs to set them. */
+  needs: { fieldId: string; name: string }[];
   openItems: string[];
   ask: string[];
   note?: string;
@@ -41,21 +43,28 @@ export function toAgentAnswer(v: IssueVerdict, targetStatus?: string): AgentAnsw
     moves: moves.map((m) => {
       const failing = m.reasons.filter((r) => r.passed !== true);
       const why = (failing.length ? failing : m.reasons.slice(0, 1)).map((r) => r.sentence);
-      const needs: string[] = [];
+      const needs: { fieldId: string; name: string }[] = [];
       const openItems: string[] = [];
       for (const r of failing) {
-        if (r.fix?.type === 'fill-field' || r.fix?.type === 'change-field') needs.push(r.fix.fieldName);
+        const fix = r.fix;
+        if ((fix?.type === 'fill-field' || fix?.type === 'change-field') && !needs.some((n) => n.fieldId === fix.fieldId)) {
+          needs.push({ fieldId: fix.fieldId, name: fix.fieldName });
+        }
         if (r.fix?.type === 'open-items') openItems.push(...r.fix.issueKeys);
       }
+      const ask = (m.whoCanAct ?? []).every((a) => (a.kind === 'role' || a.kind === 'group') && a.memberCount === 0) && m.whoCanAct?.length
+        ? ['a project admin (nobody in this project holds the role)']
+        : (m.whoCanAct ?? []).map((a) => a.name);
       const out: AgentMove = {
+        transitionId: m.transitionId,
         name: m.name,
         to: m.toStatus.name,
         state: m.state,
         confidence: m.confidence,
         why,
-        needs: [...new Set(needs)],
+        needs,
         openItems: [...new Set(openItems)],
-        ask: (m.whoCanAct ?? []).map((a) => a.name),
+        ask,
       };
       if (m.note) out.note = m.note;
       return out;
