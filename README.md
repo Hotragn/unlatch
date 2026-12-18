@@ -40,7 +40,7 @@ Business teams feel this most, because their workflows are approval chains: purc
 If nobody can make a move at all, for example because the only role allowed has no members, the panel says so: "Nobody in this project can make this move right now." It offers to tell a project admin instead of sending a request nobody receives.
 
 **For admins**, on the project page:
-- **Audit.** Lists moves nobody on the team can make, with the items stuck behind each one:
+- **Audit.** Lists the moves your team gets stuck on, with the open items waiting behind each one:
   - a role or group with no members,
   - a separation-of-duties rule when only one person holds the role,
   - a status whose only exit is automation,
@@ -49,6 +49,12 @@ If nobody can make a move at all, for example because the only role allowed has 
 - **Practice project.** One click creates a small purchase-request process with real Jira rules, so you can try Unlatch on a site whose workflows have no rules yet. Removal deletes exactly what it created.
 
 **For Rovo**: an Unlatch agent, a `explain-blockers` GET action and a skill. Ask "Why can't I approve PUR-12?" in Rovo chat and the agent answers from the same engine, with the same labels. It never names role members, because the action never returns them.
+
+| Project page: audit and See as | Panel in dark mode, filling two fields |
+|---|---|
+| ![Project page](docs/screenshots/project-page.png) | ![Panel, dark](docs/screenshots/panel-dark.png) |
+
+The screenshots come from the local preview with sample data (`static/app/scripts/screenshots.mjs`), not from a live site. Every state the panel can show is in [docs/screenshots](docs/screenshots).
 
 ### How it differs from Jira's "Explain workflow"
 Atlassian's built-in Rovo skill explains a workflow in general. Unlatch answers for one person and one item. It evaluates each rule against you, checks the result with Jira, gives you the fix in place, and gives admins an audit of moves nobody can make.
