@@ -121,14 +121,15 @@ The reference model is a second, smaller implementation of the common rules. It 
 
 **Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
 
-**Tests**: 45 unit and integration tests (`npm test`):
+**Tests**: 52 unit and integration tests (`npm test`):
 - every system rule,
 - the ALL and ANY logic,
 - the oracle merge,
 - the audit,
 - the REST mappers, checked against payloads in the documented shapes,
 - the gateway against a fake Jira: verified, See as and unavailable-oracle paths, ask with notify and the comment fallback,
-- the practice project's create and remove steps.
+- the practice project's create and remove steps,
+- the resolvers through the real Forge handler: key validation, admin-only actions, error messages, and the Rovo action's identity fallback.
 
 ## Try it
 

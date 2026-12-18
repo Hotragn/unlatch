@@ -30,9 +30,11 @@ vi.mock('@forge/kvs', () => ({
   },
 }));
 
-const { handler, explainBlockers } = await import('../src/index');
-const invoke = (functionKey: string, payload: unknown, accountId = 'u-priya') =>
-  handler({ call: { functionKey, payload }, context: {} } as any, { principal: { accountId } }) as Promise<any>;
+let mod: typeof import('../src/index');
+const load = async () => (mod ??= await import('../src/index'));
+const invoke = async (functionKey: string, payload: unknown, accountId = 'u-priya') =>
+  (await load()).handler({ call: { functionKey, payload }, context: {} } as any, { principal: { accountId } }) as Promise<any>;
+const explainBlockers = async (payload: unknown, context: unknown) => (await load()).explainBlockers(payload, context);
 
 const perms = (admin: boolean) => () => ({ status: 200, body: { permissions: { ADMINISTER_PROJECTS: { havePermission: admin }, ADMINISTER: { havePermission: admin } } } });
 
