@@ -1,0 +1,113 @@
+{
+  "seed": 7,
+  "scenarios": 5000,
+  "moves": 10094,
+  "crashes": 0,
+  "privacyLeaks": 0,
+  "rawIdSentences": 0,
+  "sentences": 23331,
+  "refCompared": 8484,
+  "refAgree": 8484,
+  "maxAgentBytes": 2659,
+  "refAgreementPct": 100,
+  "stateCounts": {
+    "available": 3419,
+    "checked-on-submit": 1378,
+    "unknown": 815,
+    "hidden": 4482
+  },
+  "latencyMs": {
+    "p50": 0.015,
+    "p95": 0.057,
+    "max": 1.17
+  },
+  "ruleTypes": {
+    "other app / unknown": {
+      "seen": 1425,
+      "passed": 0,
+      "failed": 0,
+      "unknown": 1425
+    },
+    "permission:TRANSITION_ISSUES": {
+      "seen": 282,
+      "passed": 0,
+      "failed": 282,
+      "unknown": 0
+    },
+    "system:check-field-value": {
+      "seen": 1961,
+      "passed": 854,
+      "failed": 1107,
+      "unknown": 0
+    },
+    "system:check-permission-validator": {
+      "seen": 635,
+      "passed": 72,
+      "failed": 563,
+      "unknown": 0
+    },
+    "system:jsd-approvals-block-until-approved": {
+      "seen": 876,
+      "passed": 0,
+      "failed": 0,
+      "unknown": 876
+    },
+    "system:parent-or-child-blocking-condition": {
+      "seen": 2415,
+      "passed": 856,
+      "failed": 1559,
+      "unknown": 0
+    },
+    "system:parent-or-child-blocking-validator": {
+      "seen": 684,
+      "passed": 684,
+      "failed": 0,
+      "unknown": 0
+    },
+    "system:previous-status-condition": {
+      "seen": 1303,
+      "passed": 591,
+      "failed": 712,
+      "unknown": 0
+    },
+    "system:previous-status-validator": {
+      "seen": 684,
+      "passed": 203,
+      "failed": 481,
+      "unknown": 0
+    },
+    "system:proforma-forms-submitted": {
+      "seen": 660,
+      "passed": 0,
+      "failed": 0,
+      "unknown": 660
+    },
+    "system:restrict-from-all-users": {
+      "seen": 762,
+      "passed": 0,
+      "failed": 762,
+      "unknown": 0
+    },
+    "system:restrict-issue-transition": {
+      "seen": 5674,
+      "passed": 2567,
+      "failed": 3107,
+      "unknown": 0
+    },
+    "system:separation-of-duties": {
+      "seen": 2094,
+      "passed": 2052,
+      "failed": 42,
+      "unknown": 0
+    },
+    "system:validate-field-value": {
+      "seen": 3876,
+      "passed": 1055,
+      "failed": 2507,
+      "unknown": 314
+    }
+  },
+  "ruleKeysHandled": 15,
+  "disagreements": [],
+  "node": "v24.22.1"
+}

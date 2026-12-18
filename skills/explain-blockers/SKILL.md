@@ -1,0 +1,18 @@
+---
+name: explain-blockers
+description: Explain why a Jira work item can't move to a status for the person asking, using the item's real workflow rules and that person's access, and say what will unblock it (a field to fill, sub-tasks to finish, or the role that can make the move). Use when someone asks why an item is stuck, why a status or transition is missing, or who can approve or move it.
+allowed-tools: explain-blockers
+---
+# Explain what blocks a work item
+
+Call `explain-blockers` with `issueKey` (required, like `PUR-12`). Pass `targetStatus` when the person names a status or a move, for example `Approved` or `Approve`.
+
+The result lists `moves`. For each move:
+- `state`: `available` (they can make it now), `hidden` (a rule hides it from them), `checked-on-submit` (they can click it, but Jira will reject it until something is fixed), or `unknown` (it depends on a rule Unlatch can't read, such as another app's rule).
+- `why`: plain sentences that explain the state. Quote them; don't rephrase them into something stronger.
+- `needs`: fields to fill in first. `openItems`: work items to finish first. `ask`: roles or groups who can make the move. Members are never included, so don't invent names.
+- `confidence`: `verified` means Jira's own transitions check agreed for this person. `computed` means it was worked out from the rules only. `disagrees` means Jira and the rules disagree; say so and repeat `note`.
+
+Answer in this order: what they can do now, then each blocked move with its reason and fix. Use the `labels` values when you say how sure the answer is.
+
+If the result has `ok: false`, tell the person the `error.message` and stop. A 403 usually means they can't see the item, or Unlatch lacks access on this site.

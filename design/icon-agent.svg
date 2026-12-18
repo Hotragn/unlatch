@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-labelledby="t">
+  <title id="t">Unlatch agent</title>
+  <!-- Rovo agent avatar: brass square, pine latch. Glyph kept inside the
+       central circle so it survives a round crop. -->
+  <rect width="32" height="32" fill="#E2AE48"/>
+  <path d="M18.6 15v4.6a3.2 3.2 0 0 0 6.4 0V15" fill="none" stroke="#1E4D43" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M8.8 20.2 21 10.6" fill="none" stroke="#1E4D43" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="8.8" cy="20.2" r="3" fill="#1E4D43"/>
+</svg>

@@ -1,0 +1,167 @@
+<p align="center"><img src="design/logo.svg" width="56" alt="Unlatch logo"></p>
+
+# Unlatch
+
+**See why a Jira work item won't move for you, and get it moving.**
+
+Unlatch reads the workflow rules your Jira site already has and checks them against you: your roles, your groups, your permissions, the item's fields, its sub-tasks and its history. For every move out of the current status, it tells you whether you can make it. If you can't, it says why in one plain sentence, and it gives you the fix right there: fill the missing field, open the sub-tasks that are holding it up, or ask the role that can make the move. There is nothing to configure. It works on the rules you already have.
+
+![Unlatch panel on a purchase request](docs/screenshots/panel-light.png)
+
+## Why I built it
+
+In Jira, a move you can't make usually just isn't there. The Approve button is missing, and nothing tells you whether that's because of your role, a sub-task, a field, or something you did earlier. People ask their admin, the admin opens the workflow editor, and someone works out which condition fired. People have asked Atlassian to explain blocked transitions since 2005. All three requests below were closed without the change:
+- [JRACLOUD-5705](https://jira.atlassian.com/browse/JRACLOUD-5705) (2005, closed as Won't Do): "displaying 'why' when conditions reject workflow steps".
+- [JRACLOUD-59142](https://jira.atlassian.com/browse/JRACLOUD-59142) (2015, closed as Won't Fix): let users view workflow conditions and validators from the issue page.
+- [JRACLOUD-71970](https://jira.atlassian.com/browse/JRACLOUD-71970) (2019, closed for low engagement): show the transition that sub-tasks block, with an explanation on screen.
+
+Business teams feel this most, because their workflows are approval chains: purchase requests, contracts, hiring, content sign-off. Atlassian's State of Teams 2025 says teams "waste 25% of their time just searching for answers". "Why can't I approve this?" is one of those answers.
+
+## What it does
+
+**For the person who is stuck**, in a panel on every work item:
+- A door strip shows the current status and every move out of it. Each door shows its state by shape, word and colour: open, fixable by you, ask someone, or can't check.
+- One sentence per move, written to you. For example: "Only the Finance approvers role can make this move.", "You moved this item from In review to Awaiting approval, so someone else has to make this move.", "2 sub-tasks aren't in Closed yet."
+- The fix, in place:
+  - Fill the required field and make the move in one step.
+  - Open the blocking sub-tasks.
+  - Ask the role. Jira sends the notification to the role's members, and you never see who they are.
+- An honest label on every answer:
+
+| Label | When |
+|---|---|
+| **Verified by Jira** | Jira's own transitions check, run as you, agrees with Unlatch. |
+| **Computed from your rules** | Worked out from the rules only: See as, the audit, or when Jira's check didn't answer. |
+| **Jira disagrees** | Unlatch and Jira's check disagree. Unlatch shows Jira's answer and says so. |
+| **Unlatch can't check this rule** | The move depends on another app's rule or a Jira expression. Unlatch never guesses. |
+
+**For admins**, on the project page:
+- **Audit.** Lists moves nobody on the team can make, with the items stuck behind each one:
+  - a role or group with no members,
+  - a separation-of-duties rule when only one person holds the role,
+  - a status whose only exit is automation,
+  - a required field that isn't on the move's screen.
+- **See as.** Shows any person's view of an item, labelled "Computed from your rules".
+- **Practice project.** One click creates a small purchase-request process with real Jira rules, so you can try Unlatch on a site whose workflows have no rules yet. Removal deletes exactly what it created.
+
+**For Rovo**: an Unlatch agent, a `explain-blockers` GET action and a skill. Ask "Why can't I approve PUR-12?" in Rovo chat and the agent answers from the same engine, with the same labels. It never names role members, because the action never returns them.
+
+### How it differs from Jira's "Explain workflow"
+Atlassian's built-in Rovo skill explains a workflow in general. Unlatch answers for one person and one item. It evaluates each rule against you, checks the result with Jira, gives you the fix in place, and gives admins an audit of moves nobody can make.
+
+## How it works
+
+```
+work item + you
+      │
+      ▼
+JiraGateway ── reads, through the Jira REST API ──┐
+  • the workflow for this project and work type (POST /rest/api/3/workflows, as the app)
+  • the item with its changelog, sub-tasks and child items (as you)
+  • the roles and groups the rules mention, with member counts
+  • your permissions on this item (GET /mypermissions, as you)
+      │
+      ▼
+Rule engine (src/engine, pure TypeScript, no network)
+  • one evaluator per Atlassian system rule, combined with the workflow's ALL / ANY groups
+  • a sentence and a fix for every rule
+      │
+      ▼
+Oracle merge
+  • Jira's own answer: GET /issue/{key}/transitions?includeUnavailableTransitions=true, as you
+  • agree → "Verified by Jira"; disagree → Jira wins, and the panel says so
+      │
+      ▼
+Issue panel · project page · Rovo action
+```
+
+The engine is pure and deterministic, so the panel, the audit, the Rovo action, the tests and the evaluation all run the same code.
+
+### Rules Unlatch reads
+
+| Rule key | What Unlatch says |
+|---|---|
+| `system:restrict-issue-transition` | Who can make the move: roles, groups, permissions, assignee, reporter, user and group fields, and deny fields. |
+| `system:separation-of-duties` | That you made the earlier step, so someone else has to make this one. |
+| `system:parent-or-child-blocking-condition` | Which sub-tasks aren't finished, with links. |
+| `system:previous-status-condition` | Which status the item has to have passed through. |
+| `system:check-field-value` | Which value a field needs (string, number, date, option). |
+| `system:restrict-from-all-users` | That automation makes this move. |
+| `system:jsd-approvals-block-until-approved` / `-rejected`, `system:block-in-progress-approval` | That the move waits on an approval. Jira checks the approval itself. |
+| `system:validate-field-value` | Required, changed, single value, regex, date comparison and date window checks, with your admin's own error message. |
+| `system:check-permission-validator` | The permission Jira will check when you submit. |
+| `system:parent-or-child-blocking-validator` | Which status the parent has to be in. |
+| `system:previous-status-validator` | As the condition, checked on submit. |
+| `system:proforma-forms-attached` / `-submitted` | That forms are checked on submit. |
+| Anything else | "Unlatch can't check this rule." Jira has the final say. |
+
+### Privacy
+By default Unlatch names roles and groups, never their members. A Jira admin can turn on names in the settings page. Asking a role sends a Jira notification that the server resolves; the member list never reaches the browser. Unlatch stores only its settings and the practice project record in Forge storage. It has no external egress.
+
+## Evaluation
+
+These are measured numbers. `npm run eval` reproduces the offline ones.
+
+**Offline**: 5,000 generated workflows, items and people (seed 7), covering 10,094 moves and 23,339 sentences.
+
+| Check | Result |
+|---|---|
+| Evaluations that threw | 0 |
+| Member names in output with names off | 0 |
+| Raw ids (custom field ids, account ids, status ids) in sentences | 0 |
+| Agreement with a separately written reference model (hidden vs not hidden) | 8,484 of 8,484 moves (100%) |
+| Largest Rovo action answer | 2,659 bytes (limit 20 KB) |
+| Engine time per item, p50 / p95 | 0.012 ms / 0.045 ms |
+
+The reference model is a second, smaller implementation of the common rules. It catches logic slips, and it found one: an empty number field compared with "not equal" was treated as failing. I fixed it in the engine. Both models were written for this project, so this is a consistency check, not ground truth.
+
+**Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
+
+**Tests**: 41 unit and integration tests (`npm test`):
+- every system rule,
+- the ALL and ANY logic,
+- the oracle merge,
+- the audit,
+- the REST mappers, checked against payloads in the documented shapes,
+- the gateway against a fake Jira: verified, See as and unavailable-oracle paths, ask with notify and the comment fallback,
+- the practice project's create and remove steps.
+
+## Try it
+
+- **Install on a Jira Cloud site:** *sharing link added after deployment.*
+- **Run locally:**
+  ```
+  npm ci && npm --prefix static/app ci
+  npm test                 # engine, mappers, gateway, practice
+  npm run eval             # offline evaluation
+  npm run check:manifest   # Forge manifest schema check, no login needed
+  npm --prefix static/app run dev   # UI preview on sample data
+  ```
+  The UI preview runs the real engine on the purchase-request sample in your browser. It is marked "Preview with sample data" and is not a Jira site.
+- **Deploy your own:** `forge register`, `npm run build:ui`, `forge deploy`, `forge install`.
+
+## Project layout
+
+```
+manifest.yml            Forge modules: issue context panel, project page, admin page, Rovo agent, action, skill
+src/engine/             rule engine, evaluation, audit, Rovo answer (pure)
+src/jira/               REST mappers, gateway, practice project
+src/index.ts            resolvers and the Rovo action handler
+src/fixtures/           the purchase-request sample used by tests, eval and preview
+static/app/             Custom UI (React, Atlassian Design System tokens)
+skills/explain-blockers Rovo skill
+resource/agent/         agent prompt
+eval/                   offline and live evaluation
+design/                 logo, tokens, contrast measurements, screen specs
+```
+
+## Limitations
+- Rules from other apps and Jira expression rules can't be read through the API, so Unlatch labels them "can't check" and leaves the decision to Jira.
+- Approval rules in service projects are shown, but the approval state itself is left to Jira.
+- See as is computed from the rules. Jira's transitions check only answers for the person asking, so See as can't be verified the same way.
+- Reading workflows needs the `manage:jira-configuration` scope, so a Jira admin installs the app.
+- Status history comes from the item's changelog. Very long histories are read up to what the issue endpoint returns.
+- Atlassian requires `app.rovo` metadata for skill apps from 2027-01-05. The block is ready in manifest.yml but commented out, because Forge CLI 16.2.0 doesn't accept it yet.
+
+## License
+MIT. See [LICENSE](LICENSE).

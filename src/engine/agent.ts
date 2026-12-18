@@ -1,0 +1,75 @@
+// Compact answer for the Rovo action `explain-blockers`. Kept small and literal so the
+// agent quotes it instead of inventing reasons.
+
+import type { IssueVerdict, MoveVerdict } from './types';
+
+export interface AgentMove {
+  name: string;
+  to: string;
+  state: MoveVerdict['state'];
+  confidence: MoveVerdict['confidence'];
+  why: string[];
+  needs: string[];
+  openItems: string[];
+  ask: string[];
+  note?: string;
+}
+
+export interface AgentAnswer {
+  issueKey: string;
+  status: string;
+  viewer: string;
+  oracle: IssueVerdict['oracle'];
+  moves: AgentMove[];
+  labels: Record<MoveVerdict['confidence'], string>;
+}
+
+const MAX_BYTES = 20_000;
+
+export function toAgentAnswer(v: IssueVerdict, targetStatus?: string): AgentAnswer {
+  const want = targetStatus?.trim().toLowerCase();
+  let moves = v.moves;
+  if (want) {
+    const hit = moves.filter((m) => m.toStatus.name.toLowerCase() === want || m.name.toLowerCase() === want);
+    if (hit.length) moves = hit;
+  }
+  const answer: AgentAnswer = {
+    issueKey: v.issueKey,
+    status: v.status.name,
+    viewer: v.viewer.seeAs ? `${v.viewer.displayName} (seen by an admin)` : v.viewer.displayName,
+    oracle: v.oracle,
+    moves: moves.map((m) => {
+      const failing = m.reasons.filter((r) => r.passed !== true);
+      const why = (failing.length ? failing : m.reasons.slice(0, 1)).map((r) => r.sentence);
+      const needs: string[] = [];
+      const openItems: string[] = [];
+      for (const r of failing) {
+        if (r.fix?.type === 'fill-field' || r.fix?.type === 'change-field') needs.push(r.fix.fieldName);
+        if (r.fix?.type === 'open-items') openItems.push(...r.fix.issueKeys);
+      }
+      const out: AgentMove = {
+        name: m.name,
+        to: m.toStatus.name,
+        state: m.state,
+        confidence: m.confidence,
+        why,
+        needs: [...new Set(needs)],
+        openItems: [...new Set(openItems)],
+        ask: (m.whoCanAct ?? []).map((a) => a.name),
+      };
+      if (m.note) out.note = m.note;
+      return out;
+    }),
+    labels: {
+      verified: 'Verified by Jira',
+      computed: 'Computed from your rules',
+      disagrees: 'Jira and the rules disagree',
+    },
+  };
+  // Trim reasons if a huge workflow pushes us over the action size limit.
+  while (JSON.stringify(answer).length > MAX_BYTES && answer.moves.some((m) => m.why.length > 1)) {
+    for (const m of answer.moves) if (m.why.length > 1) m.why.pop();
+  }
+  if (JSON.stringify(answer).length > MAX_BYTES) answer.moves = answer.moves.slice(0, 20);
+  return answer;
+}

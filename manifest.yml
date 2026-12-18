@@ -1,0 +1,97 @@
+modules:
+  jira:issueContext:
+    - key: unlatch-issue-context
+      title: Unlatch
+      label: Moves you can make
+      icon: resource:main;logo.svg
+      resource: main
+      resolver:
+        function: resolver
+      render: default
+  jira:projectPage:
+    - key: unlatch-project-page
+      title: Unlatch
+      icon: resource:main;logo.svg
+      resource: main
+      resolver:
+        function: resolver
+      render: default
+      layout: basic
+  jira:adminPage:
+    - key: unlatch-admin-page
+      title: Unlatch
+      icon: resource:main;logo.svg
+      resource: main
+      resolver:
+        function: resolver
+      render: default
+  rovo:agent:
+    - key: unlatch-agent
+      name: Unlatch
+      description: Tells you why a Jira work item won't move for you, and what gets it moving.
+      icon: resource:main;icon-agent.svg
+      prompt: resource:agent-resource;prompt.md
+      conversationStarters:
+        - Why can't I move this work item?
+        - Who can approve this?
+        - What do I need to fill in before this can move on?
+      actions:
+        - explain-blockers
+      skills:
+        - explain-blockers-skill
+  rovo:skill:
+    - key: explain-blockers-skill
+      source:
+        dir: skills/explain-blockers
+      dependencies:
+        tools:
+          - explain-blockers
+  action:
+    - key: explain-blockers
+      name: Explain what blocks a work item
+      function: explain-blockers-fn
+      actionVerb: GET
+      description: Explains every move a person can or can't make on one Jira work item, with the reason, the fields to fill, and who can make it instead. Use when someone asks why an item is stuck or who can move or approve it.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The key of the work item, for example PUR-12.
+        targetStatus:
+          title: Target status
+          type: string
+          required: false
+          description: Optional. The status or move the person is asking about, for example Approved.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: explain-blockers-fn
+      handler: index.explainBlockers
+resources:
+  - key: main
+    path: static/app/build
+  - key: agent-resource
+    path: resource/agent
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - manage:jira-project
+    - storage:app
+  content:
+    styles:
+      - unsafe-inline
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+  # Atlassian requires app.rovo metadata for rovo:skill apps from 2027-01-05. Forge CLI 16.2.0
+  # (@forge/manifest 13.11.0) does not accept it yet; add this back once the CLI does:
+  # rovo:
+  #   tag: unlatch
+  #   description: Explains why a Jira work item can't move for you and what will unblock it
+  #   keywords: [workflow, transitions, blockers, approvals]

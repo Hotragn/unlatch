@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-labelledby="t">
+  <title id="t">Unlatch</title>
+  <!-- Dark-surface variant: cream tile, pine catch and pivot, deep brass bar. -->
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>

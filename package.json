@@ -1,0 +1,29 @@
+{
+  "name": "unlatch",
+  "version": "1.0.0",
+  "description": "See why a Jira work item won't move for you, and get it moving.",
+  "private": true,
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "eval": "tsx eval/run.ts",
+    "eval:live": "tsx eval/live.ts",
+    "build:ui": "npm --prefix static/app run build",
+    "lint": "forge lint",
+    "check:manifest": "node scripts/check-manifest.cjs"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@forge/manifest": "^13.11.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

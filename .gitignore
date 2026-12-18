@@ -1,0 +1,7 @@
+node_modules/
+static/app/node_modules/
+static/app/build/
+.env
+*.log
+eval/live-output/
+.DS_Store

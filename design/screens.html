@@ -1,0 +1,2112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlatch: screens (static mock)</title>
+<style>
+/*
+  Unlatch design tokens.
+
+  Everything in the app comes from the Atlassian Design System (ADS) through
+  var(--ds-*), so the panel reads as part of Jira in light and dark. Unlatch
+  owns two things only: the four door-state accents in the door strip, and the
+  brand mark colours.
+
+  - Call view.theme.enable() from @forge/bridge before first paint.
+  - Read the mode only from html[data-color-mode]. Never use data-theme.
+  - Fallback values are @atlaskit/tokens 20.17.0 for the matching mode. They
+    apply only if the host theme fails to load.
+  - Every pair below is measured in contrast.md (run contrast-check.mjs).
+
+  Rules that keep the measured pairs true:
+  - Use the --ul-*-tint backgrounds only behind a door row's header line
+    (title and state line). Expanded row bodies sit on --ul-surface.
+  - Do not put --ul-text-subtlest or --ul-link on a tint. Use
+    --ul-text-subtle there.
+  - On a hovered selected item (See as list, nav), switch the label from
+    --ul-text-selected to --ul-text: ADS text-selected on
+    background-selected-hovered is 3.92:1 in light.
+  - A door's state is always shape + words + colour, never colour alone.
+*/
+
+:root,
+[data-color-mode="light"] {
+  /* ---- ADS aliases (light fallbacks) ---- */
+  --ul-surface: var(--ds-surface, #FFFFFF);
+  --ul-surface-sunken: var(--ds-surface-sunken, #F8F8F8);
+  --ul-surface-raised: var(--ds-surface-raised, #FFFFFF);
+  --ul-surface-overlay: var(--ds-surface-overlay, #FFFFFF);
+  --ul-hover: var(--ds-background-neutral-subtle-hovered, #0515240F);
+  --ul-pressed: var(--ds-background-neutral-subtle-pressed, #0B120E24);
+  --ul-neutral: var(--ds-background-neutral, #0515240F);
+  --ul-selected: var(--ds-background-selected, #E9F2FE);
+  --ul-selected-hovered: var(--ds-background-selected-hovered, #CFE1FD);
+
+  --ul-text: var(--ds-text, #292A2E);
+  --ul-text-subtle: var(--ds-text-subtle, #505258);
+  --ul-text-subtlest: var(--ds-text-subtlest, #6B6E76);
+  --ul-text-selected: var(--ds-text-selected, #1868DB);
+  --ul-text-inverse: var(--ds-text-inverse, #FFFFFF);
+  --ul-link: var(--ds-link, #1868DB);
+  --ul-icon: var(--ds-icon, #292A2E);
+  --ul-icon-subtle: var(--ds-icon-subtle, #505258);
+
+  --ul-border: var(--ds-border, #0B120E24);
+  --ul-border-bold: var(--ds-border-bold, #7D818A);
+  --ul-border-input: var(--ds-border-input, #8C8F97);
+  --ul-focus: var(--ds-border-focused, #4688EC);
+  --ul-input: var(--ds-background-input, #FFFFFF);
+  --ul-input-hovered: var(--ds-background-input-hovered, #F8F8F8);
+
+  --ul-brand-bold: var(--ds-background-brand-bold, #1868DB);
+  --ul-brand-bold-hovered: var(--ds-background-brand-bold-hovered, #1558BC);
+
+  --ul-danger: var(--ds-background-danger, #FFECEB);
+  --ul-text-danger: var(--ds-text-danger, #AE2E24);
+  --ul-warning: var(--ds-background-warning, #FFF5DB);
+  --ul-text-warning: var(--ds-text-warning, #9E4C00);
+  --ul-information: var(--ds-background-information, #E9F2FE);
+  --ul-text-information: var(--ds-text-information, #1558BC);
+  --ul-success: var(--ds-background-success, #EFFFD6);
+  --ul-text-success: var(--ds-text-success, #4C6B1F);
+  --ul-text-accent-gray: var(--ds-text-accent-gray, #505258);
+  --ul-skeleton: var(--ds-skeleton, #0515240F);
+
+  /* Disabled text. ADS text-disabled is about 2:1 (fine under WCAG for
+     disabled controls), but we never use it to carry meaning. Where a row is
+     inert (another move is in flight) we use subtlest plus aria-disabled and
+     a "Waiting for the other move" line, so the text still meets 4.5:1. */
+  --ul-text-inert: var(--ds-text-subtlest, #6B6E76);
+
+  /* ---- Unlatch-owned: door states (light) ----
+     Picked by hand: a verdigris green, a fired-clay red, an ochre and a
+     slate. They sit next to ADS semantic colours without copying them, so
+     the strip reads as ours and is not mistaken for a Jira status. */
+  --ul-available: #136652;       /* open door        */
+  --ul-available-tint: #E4F2EC;
+  --ul-hidden: #9C3F25;          /* closed, barred   */
+  --ul-hidden-tint: #FBECE6;
+  --ul-submit: #7F5300;          /* closed, form slot: checked when you submit */
+  --ul-submit-tint: #FAF0DA;
+  --ul-unknown: #576072;         /* dashed frame, ?  */
+  --ul-unknown-tint: #EDEFF3;
+
+  /* ---- Unlatch-owned: brand mark ---- */
+  --ul-brand-pine: #1E4D43;
+  --ul-brand-brass: #E2AE48;
+  --ul-brand-cream: #F6F0E2;
+  --ul-brand-tile: var(--ul-brand-pine);   /* logo.svg */
+}
+
+[data-color-mode="dark"] {
+  /* ---- ADS aliases (dark fallbacks) ---- */
+  --ul-surface: var(--ds-surface, #1F1F21);
+  --ul-surface-sunken: var(--ds-surface-sunken, #18191A);
+  --ul-surface-raised: var(--ds-surface-raised, #242528);
+  --ul-surface-overlay: var(--ds-surface-overlay, #2B2C2F);
+  --ul-hover: var(--ds-background-neutral-subtle-hovered, #CECED912);
+  --ul-pressed: var(--ds-background-neutral-subtle-pressed, #E3E4F21F);
+  --ul-neutral: var(--ds-background-neutral, #CECED912);
+  --ul-selected: var(--ds-background-selected, #1C2B42);
+  --ul-selected-hovered: var(--ds-background-selected-hovered, #123263);
+
+  --ul-text: var(--ds-text, #CECFD2);
+  --ul-text-subtle: var(--ds-text-subtle, #A9ABAF);
+  --ul-text-subtlest: var(--ds-text-subtlest, #96999E);
+  --ul-text-selected: var(--ds-text-selected, #669DF1);
+  --ul-text-inverse: var(--ds-text-inverse, #1F1F21);
+  --ul-link: var(--ds-link, #669DF1);
+  --ul-icon: var(--ds-icon, #CECFD2);
+  --ul-icon-subtle: var(--ds-icon-subtle, #A9ABAF);
+
+  --ul-border: var(--ds-border, #E3E4F21F);
+  --ul-border-bold: var(--ds-border-bold, #7E8188);
+  --ul-border-input: var(--ds-border-input, #7E8188);
+  --ul-focus: var(--ds-border-focused, #8FB8F6);
+  --ul-input: var(--ds-background-input, #242528);
+  --ul-input-hovered: var(--ds-background-input-hovered, #2B2C2F);
+
+  --ul-brand-bold: var(--ds-background-brand-bold, #669DF1);
+  --ul-brand-bold-hovered: var(--ds-background-brand-bold-hovered, #8FB8F6);
+
+  --ul-danger: var(--ds-background-danger, #42221F);
+  --ul-text-danger: var(--ds-text-danger, #FD9891);
+  --ul-warning: var(--ds-background-warning, #3A2C1F);
+  --ul-text-warning: var(--ds-text-warning, #FBC828);
+  --ul-information: var(--ds-background-information, #1C2B42);
+  --ul-text-information: var(--ds-text-information, #8FB8F6);
+  --ul-success: var(--ds-background-success, #28311B);
+  --ul-text-success: var(--ds-text-success, #B3DF72);
+  --ul-text-accent-gray: var(--ds-text-accent-gray, #A9ABAF);
+  --ul-skeleton: var(--ds-skeleton, #CECED912);
+
+  --ul-text-inert: var(--ds-text-subtlest, #96999E);
+
+  /* ---- Unlatch-owned: door states (dark) ---- */
+  --ul-available: #6FCFAF;
+  --ul-available-tint: #17302A;
+  --ul-hidden: #F0A487;
+  --ul-hidden-tint: #3A2520;
+  --ul-submit: #E6B455;
+  --ul-submit-tint: #342A16;
+  --ul-unknown: #A8B0C0;
+  --ul-unknown-tint: #2A2C33;
+
+  /* ---- Unlatch-owned: brand mark (dark surfaces use logo-dark.svg) ---- */
+  --ul-brand-pine: #1E4D43;
+  --ul-brand-brass: #94600F;
+  --ul-brand-cream: #EFE6D2;
+  --ul-brand-tile: var(--ul-brand-cream);
+}
+
+/* ---- Mode-independent: type, space, shape, motion (all ADS) ---- */
+:root {
+  --ul-font-body: var(--ds-font-body, normal 400 0.875rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-body-small: var(--ds-font-body-small, normal 400 0.75rem/1rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-xxsmall: var(--ds-font-heading-xxsmall, normal 653 0.75rem/1rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-xsmall: var(--ds-font-heading-xsmall, normal 653 0.875rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-small: var(--ds-font-heading-small, normal 653 1rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-medium: var(--ds-font-heading-medium, normal 653 1.25rem/1.5rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-metric-medium: var(--ds-font-metric-medium, normal 653 1.5rem/1.75rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-metric-small: var(--ds-font-metric-small, normal 653 1rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-code: var(--ds-font-code, normal 400 0.875em/1 "Atlassian Mono", ui-monospace, Menlo, "Segoe UI Mono", "Ubuntu Mono", monospace);
+  --ul-weight-medium: var(--ds-font-weight-medium, 500);
+  --ul-weight-semibold: var(--ds-font-weight-semibold, 600);
+
+  --ul-space-025: var(--ds-space-025, 0.125rem);
+  --ul-space-050: var(--ds-space-050, 0.25rem);
+  --ul-space-075: var(--ds-space-075, 0.375rem);
+  --ul-space-100: var(--ds-space-100, 0.5rem);
+  --ul-space-150: var(--ds-space-150, 0.75rem);
+  --ul-space-200: var(--ds-space-200, 1rem);
+  --ul-space-250: var(--ds-space-250, 1.25rem);
+  --ul-space-300: var(--ds-space-300, 1.5rem);
+  --ul-space-400: var(--ds-space-400, 2rem);
+
+  --ul-radius-small: var(--ds-radius-small, 0.25rem);
+  --ul-radius-medium: var(--ds-radius-medium, 0.375rem);
+  --ul-radius-large: var(--ds-radius-large, 0.5rem);
+  --ul-border-width: var(--ds-border-width, 0.0625rem);
+
+  /* Motion: ADS durations and curves. Exits are faster than entrances. */
+  --ul-dur-hover: var(--ds-duration-short, 150ms);
+  --ul-dur-enter: var(--ds-duration-medium, 200ms);
+  --ul-dur-exit: var(--ds-duration-xshort, 100ms);
+  --ul-dur-door: var(--ds-duration-long, 250ms);   /* a door swinging open after a move */
+  --ul-ease-hover: var(--ds-easing-out-practical, cubic-bezier(0.4, 1, 0.6, 1));
+  --ul-ease-enter: var(--ds-easing-out-bold, cubic-bezier(0, 0.4, 0, 1));
+  --ul-ease-exit: var(--ds-easing-in-practical, cubic-bezier(0.6, 0, 0.8, 0.6));
+}
+
+/* Reduced motion: motion is off and changes are instant (ADS guidance). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ul-dur-hover: 0ms;
+    --ul-dur-enter: 0ms;
+    --ul-dur-exit: 0ms;
+    --ul-dur-door: 0ms;
+  }
+}
+
+/* ---------------- Mock page chrome ---------------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: var(--ul-font-body); color: var(--ul-text); background: #EDEBE6; }
+.doc { max-width: 1520px; margin: 0 auto; padding: 32px 32px 80px; }
+.doc > header { display: flex; gap: 16px; align-items: center; margin-bottom: 8px; }
+.doc h1.doc-title { font: var(--ul-font-heading-medium); margin: 0; color: #292A2E; }
+.doc p.doc-note { margin: 0 0 24px; color: #505258; max-width: 860px; }
+.doc h2.sec { font: var(--ul-font-heading-small); margin: 48px 0 4px; color: #292A2E; }
+.doc p.sec-note { margin: 0 0 16px; color: #505258; max-width: 860px; }
+.pair { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+figure { margin: 0; }
+figcaption { font: var(--ul-font-body-small); color: #505258; margin-top: 6px; }
+.grid-states { display: grid; grid-template-columns: repeat(4, 340px); gap: 24px 24px; align-items: start; }
+.grid-states > h3 { grid-column: 1 / -1; font: var(--ul-font-heading-xsmall); margin: 16px 0 -12px; color: #292A2E; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+[data-color-mode] { --door-knock: var(--ul-surface-sunken); color: var(--ul-text); }
+
+/* ---------------- Jira sidebar frame (drawn by Jira) ---------------- */
+.jira-side { width: 340px; background: var(--ul-surface); border: var(--ul-border-width) solid var(--ul-border); border-radius: var(--ul-radius-large); overflow: hidden; }
+.jira-head { display: flex; align-items: center; gap: var(--ul-space-100); padding: var(--ul-space-150) var(--ul-space-200); font: var(--ul-font-heading-xsmall); color: var(--ul-text); }
+.jira-head .chev-head { margin-left: auto; transform: rotate(180deg); color: var(--ul-icon-subtle); }
+.panel { padding: 0 var(--ul-space-200) var(--ul-space-200); }
+
+/* ---------------- Door strip (the owned visual) ---------------- */
+.s-available { --state: var(--ul-available); --state-tint: var(--ul-available-tint); }
+.s-hidden    { --state: var(--ul-hidden);    --state-tint: var(--ul-hidden-tint); }
+.s-submit    { --state: var(--ul-submit);    --state-tint: var(--ul-submit-tint); }
+.s-unknown   { --state: var(--ul-unknown);   --state-tint: var(--ul-unknown-tint); }
+.c-available { color: var(--ul-available); } .c-hidden { color: var(--ul-hidden); } .c-submit { color: var(--ul-submit); } .c-unknown { color: var(--ul-unknown); }
+
+.strip { background: var(--ul-surface-sunken); border-radius: var(--ul-radius-large); padding: var(--ul-space-150) var(--ul-space-050) var(--ul-space-100); }
+.strip-from { display: flex; align-items: center; gap: var(--ul-space-075); padding: 0 var(--ul-space-100) var(--ul-space-100); font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
+.doors { display: grid; position: relative; }
+.doors::before { content: ""; position: absolute; left: var(--ul-space-050); right: var(--ul-space-050); top: 40px; height: 2px; border-radius: 1px; background: var(--ul-border-bold); }
+.door-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--ul-space-075); padding: var(--ul-space-050) 0 var(--ul-space-075); margin: 0; border: 0; border-radius: var(--ul-radius-medium); background: transparent; color: var(--state); font: inherit; cursor: pointer; transition: background-color var(--ul-dur-hover) var(--ul-ease-hover); --door-knock: var(--ul-surface-sunken); }
+.door-btn:hover, .door-btn.is-hover { background: var(--ul-hover); }
+.door-btn[aria-current="true"] { background: var(--state-tint); --door-knock: var(--state-tint); }
+.door-btn:focus-visible { outline: 2px solid var(--ul-focus); outline-offset: 1px; }
+.door-lg { width: 28px; height: 32px; display: block; }
+.door-label { font: var(--ul-font-body-small); color: var(--ul-text); text-align: center; line-height: 1rem; min-height: 2rem; hyphens: auto; }
+.door-btn[aria-current="true"] .door-label { font-weight: var(--ul-weight-semibold); }
+.strip-caption { display: flex; justify-content: space-between; gap: var(--ul-space-100); flex-wrap: wrap; margin: var(--ul-space-050) var(--ul-space-100) 0; font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
+
+.lozenge { display: inline-block; font: var(--ul-font-heading-xxsmall); font-size: 11px; text-transform: uppercase; letter-spacing: 0; padding: 0 var(--ul-space-050); border-radius: var(--ul-radius-small); white-space: nowrap; vertical-align: 1px; }
+.lz-inprogress { background: var(--ul-information); color: var(--ul-text-information); }
+.lz-todo { background: var(--ul-neutral); color: var(--ul-text-accent-gray); }
+.lz-done { background: var(--ul-success); color: var(--ul-text-success); }
+.lz-practice { background: var(--ul-warning); color: var(--ul-text); }
+
+/* ---------------- Move rows ---------------- */
+.moves { margin-top: var(--ul-space-150); display: flex; flex-direction: column; gap: var(--ul-space-050); }
+.move { position: relative; border-radius: var(--ul-radius-medium); }
+.move-head { display: grid; grid-template-columns: 20px 1fr 24px; gap: var(--ul-space-100); align-items: start; padding: var(--ul-space-100) var(--ul-space-050) var(--ul-space-100) var(--ul-space-100); border-radius: var(--ul-radius-medium); transition: background-color var(--ul-dur-hover) var(--ul-ease-hover); --door-knock: var(--ul-surface); }
+.move-head:hover, .move-head.is-hover { background: var(--ul-hover); }
+.move.is-open .move-head { background: var(--state-tint); --door-knock: var(--state-tint); }
+.move.is-open::before { content: ""; position: absolute; left: 0; top: 6px; height: 40px; width: 3px; border-radius: 2px; background: var(--state); }
+.door-sm { width: 20px; height: 23px; color: var(--state); margin-top: -1px; }
+.move-title { font-weight: var(--ul-weight-semibold); }
+.move-name { font-weight: var(--ul-weight-semibold); color: var(--ul-text); }
+.move-to { font-weight: 400; color: var(--ul-text-subtle); }
+.move-state { margin: 2px 0 0; color: var(--ul-text); }
+.move-state .lead { color: var(--state); font-weight: var(--ul-weight-semibold); }
+.move-state b { font-weight: var(--ul-weight-semibold); }
+.why { width: 24px; height: 24px; display: grid; place-items: center; border: 0; padding: 0; border-radius: var(--ul-radius-small); background: transparent; color: var(--ul-icon-subtle); cursor: pointer; }
+.why:hover { background: var(--ul-hover); }
+.why[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.why:focus-visible, .why.is-focus, .btn:focus-visible, .btn.is-focus, .select:focus-visible, .link-btn:focus-visible, a:focus-visible { outline: 2px solid var(--ul-focus); outline-offset: 2px; }
+.chev { transition: transform var(--ul-dur-enter) var(--ul-ease-enter); }
+.ic { width: 16px; height: 16px; flex: none; }
+.move-body { padding: var(--ul-space-075) var(--ul-space-100) var(--ul-space-050) 36px; }
+.move.is-open .move-body { padding-top: var(--ul-space-150); }
+.move-foot { display: flex; align-items: center; gap: var(--ul-space-075); padding: 0 var(--ul-space-100) var(--ul-space-100) 36px; flex-wrap: wrap; }
+.move-foot.in-body { padding: var(--ul-space-150) 0 0; }
+.conf { display: inline-flex; align-items: center; gap: var(--ul-space-050); font: var(--ul-font-body-small); color: var(--ul-text-subtlest); }
+.conf .ic { width: 14px; height: 14px; }
+.conf-warn { color: var(--ul-text-warning); font-weight: var(--ul-weight-semibold); }
+.push { margin-left: auto; display: inline-flex; align-items: center; }
+.dot { color: var(--ul-text-subtlest); font: var(--ul-font-body-small); }
+.move.is-inert .move-head { opacity: 1; }
+.move.is-inert .move-name, .move.is-inert .move-state, .move.is-inert .move-state .lead, .move.is-inert .move-to { color: var(--ul-text-inert); font-weight: 400; }
+.move.is-inert .door-sm { color: var(--ul-text-inert); }
+.move.is-inert .why { visibility: hidden; }
+.inert-note { margin: var(--ul-space-050) var(--ul-space-100) 0; font: var(--ul-font-body-small); color: var(--ul-text-subtlest); }
+
+/* ---------------- Controls (stand-ins for @atlaskit components) ---------------- */
+.actions { display: flex; gap: var(--ul-space-100); flex-wrap: wrap; margin-top: var(--ul-space-100); }
+.move-body > .actions:first-child { margin-top: 0; }
+.btn { height: 32px; padding: 0 var(--ul-space-150); border: 0; border-radius: var(--ul-radius-small); font: var(--ul-font-body); font-weight: var(--ul-weight-medium); background: var(--ul-neutral); color: var(--ul-text-subtle); cursor: pointer; transition: background-color var(--ul-dur-hover) var(--ul-ease-hover); white-space: nowrap; }
+.btn:hover { background: var(--ul-pressed); }
+.btn-primary { background: var(--ul-brand-bold); color: var(--ul-text-inverse); }
+.btn-primary:hover { background: var(--ul-brand-bold-hovered); }
+.btn-subtle { background: transparent; }
+.btn-subtle:hover { background: var(--ul-hover); }
+.link-btn { border: 0; background: none; padding: 0; font: var(--ul-font-body-small); color: var(--ul-link); cursor: pointer; }
+.field-label { display: block; font: var(--ul-font-body-small); font-weight: var(--ul-weight-semibold); color: var(--ul-text-subtle); margin-bottom: var(--ul-space-050); }
+.req { color: var(--ul-text-danger); }
+.select, .input { display: flex; align-items: center; gap: var(--ul-space-100); height: 36px; padding: 0 var(--ul-space-100); border: var(--ul-border-width) solid var(--ul-border-input); border-radius: var(--ul-radius-small); background: var(--ul-input); color: var(--ul-text); }
+.select .ic { margin-left: auto; color: var(--ul-icon-subtle); }
+.helper { margin: var(--ul-space-075) 0 0; font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
+.helper.flush { margin-top: 0; display: flex; align-items: center; gap: var(--ul-space-100); }
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ul-space-050); }
+.items li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--ul-space-100); align-items: center; }
+.key { color: var(--ul-link); text-decoration: none; font-weight: var(--ul-weight-medium); }
+.key:hover { text-decoration: underline; }
+.sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ul-text); }
+.why-h { font: var(--ul-font-heading-xxsmall); color: var(--ul-text-subtle); margin: var(--ul-space-200) 0 var(--ul-space-075); }
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ul-space-075); }
+.rules li { display: grid; grid-template-columns: 16px 1fr; gap: var(--ul-space-075); align-items: start; }
+.rules li .ic { margin-top: 2px; }
+.rules li.fail .ic { color: var(--ul-hidden); }
+.rules li.pass .ic { color: var(--ul-available); }
+.rule-kind { font: var(--ul-font-body-small); color: var(--ul-text-subtlest); }
+.panel-foot { display: flex; gap: var(--ul-space-100); align-items: center; margin: var(--ul-space-150) var(--ul-space-100) 0; font: var(--ul-font-body-small); color: var(--ul-text-subtlest); }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ul-border); border-top-color: var(--ul-text-subtle); animation: spin 0.8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+
+/* ---------------- States ---------------- */
+.empty { text-align: center; padding: var(--ul-space-300) var(--ul-space-200) var(--ul-space-200); }
+.empty-art { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--ul-surface-sunken); color: var(--ul-text-subtle); margin-bottom: var(--ul-space-150); }
+.door-xl { width: 32px; height: 36px; }
+.empty h3 { font: var(--ul-font-heading-small); margin: 0 0 var(--ul-space-075); }
+.empty p { margin: 0 0 var(--ul-space-100); color: var(--ul-text-subtle); }
+.empty p.sub { font: var(--ul-font-body-small); color: var(--ul-text-subtlest); margin-top: var(--ul-space-200); }
+.empty a, .msg a, .table-note a { color: var(--ul-link); }
+.sk { display: block; height: 10px; border-radius: var(--ul-radius-small); background: var(--ul-skeleton); }
+.strip.is-loading .strip-from { gap: var(--ul-space-100); padding-bottom: var(--ul-space-150); }
+.sk-door { width: 24px; height: 32px; border-radius: var(--ul-radius-small); }
+.strip.is-loading .doors::before { background: var(--ul-skeleton); }
+.strip.is-loading .door-btn { gap: var(--ul-space-150); cursor: default; }
+.sk-row { display: grid; grid-template-columns: 20px 1fr; gap: var(--ul-space-100); padding: var(--ul-space-100); }
+.sk-row > div { display: grid; gap: var(--ul-space-100); padding-top: 3px; }
+.sk-glyph { width: 20px; height: 23px; }
+.loading-line { margin: var(--ul-space-150) var(--ul-space-100) 0; font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
+@media (prefers-reduced-motion: no-preference) { .sk { animation: pulse 1.6s var(--ul-ease-hover) infinite alternate; } }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.55; } }
+.msg { display: grid; grid-template-columns: 16px 1fr; gap: var(--ul-space-150); padding: var(--ul-space-200); border-radius: var(--ul-radius-medium); margin-top: var(--ul-space-050); }
+.msg h3 { font: var(--ul-font-heading-xsmall); margin: 0 0 var(--ul-space-050); }
+.msg p { margin: 0; }
+.msg-ic { margin-top: 2px; }
+.msg-error { background: var(--ul-danger); --door-knock: var(--ul-danger); }
+.msg-error .msg-ic { color: var(--ul-text-danger); }
+.msg-error h3 { color: var(--ul-text); }
+.msg-error .btn { background: var(--ul-surface); }
+.msg-error .btn-subtle { background: transparent; }
+.msg-info { background: var(--ul-information); margin-bottom: var(--ul-space-150); padding: var(--ul-space-150); }
+.msg-info .msg-ic { color: var(--ul-text-information); }
+.flag { display: grid; grid-template-columns: 16px 1fr; gap: var(--ul-space-100); align-items: start; padding: var(--ul-space-100) var(--ul-space-150); margin-bottom: var(--ul-space-150); border-radius: var(--ul-radius-medium); background: var(--ul-available-tint); color: var(--ul-text); }
+.flag .flag-ic { color: var(--ul-available); margin-top: 2px; }
+.flag b { font-weight: var(--ul-weight-semibold); }
+
+/* ---------------- Pages ---------------- */
+.page { background: var(--ul-surface); color: var(--ul-text); padding: var(--ul-space-300) var(--ul-space-400) var(--ul-space-400); border-radius: var(--ul-radius-large); border: var(--ul-border-width) solid var(--ul-border); width: 1080px; max-width: 100%; }
+.page.admin { width: 700px; }
+.crumbs { font: var(--ul-font-body-small); color: var(--ul-text-subtle); margin-bottom: var(--ul-space-150); }
+.crumbs span { margin: 0 var(--ul-space-050); color: var(--ul-text-subtlest); }
+.page-head { display: flex; gap: var(--ul-space-150); align-items: center; margin-bottom: var(--ul-space-300); }
+.page-head h1 { font: var(--ul-font-heading-medium); margin: 0; }
+.page-sub { margin: var(--ul-space-025) 0 0; color: var(--ul-text-subtle); }
+.page-grid { display: grid; grid-template-columns: 1fr 340px; gap: var(--ul-space-300); align-items: start; }
+.card { border: var(--ul-border-width) solid var(--ul-border); border-radius: var(--ul-radius-large); padding: var(--ul-space-200) var(--ul-space-250); background: var(--ul-surface); }
+aside .card + .card, .admin .card + .card { margin-top: var(--ul-space-200); }
+.card h2 { font: var(--ul-font-heading-small); margin: 0; }
+.card > p { margin: var(--ul-space-100) 0 0; }
+.card-sub { margin: var(--ul-space-050) 0 0; font: var(--ul-font-body-small); color: var(--ul-text-subtlest); display: flex; align-items: center; gap: var(--ul-space-075); flex-wrap: wrap; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--ul-space-200); }
+.card-head.tight { align-items: center; }
+.metrics { display: flex; gap: var(--ul-space-400); margin: var(--ul-space-250) 0 var(--ul-space-150); }
+.metric { display: flex; flex-direction: column; }
+.metric-n { font: var(--ul-font-metric-medium); }
+.metric-l { font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
+.audit { width: 100%; border-collapse: collapse; margin-top: var(--ul-space-100); }
+.audit th { text-align: left; font: var(--ul-font-body-small); font-weight: var(--ul-weight-semibold); color: var(--ul-text-subtle); padding: var(--ul-space-100); border-bottom: 2px solid var(--ul-border); }
+.audit td { padding: var(--ul-space-150) var(--ul-space-100); border-bottom: var(--ul-border-width) solid var(--ul-border); vertical-align: top; --door-knock: var(--ul-surface); }
+.audit tr:hover td, .audit tr.is-hover td { background: var(--ul-hover); }
+.audit .num { text-align: right; white-space: nowrap; }
+.audit .num a { color: var(--ul-link); font-weight: var(--ul-weight-medium); text-decoration: none; }
+.audit-move { display: grid; grid-template-columns: 20px auto; gap: var(--ul-space-100); align-items: start; min-width: 190px; }
+.audit-path { display: block; font: var(--ul-font-body-small); color: var(--ul-text-subtle); margin-top: 2px; }
+.audit-why { color: var(--ul-text); max-width: 360px; }
+.audit-why b, .practice b { font-weight: var(--ul-weight-semibold); }
+.cant { list-style: none; margin: var(--ul-space-150) 0 0; padding: 0; }
+.cant li { display: grid; grid-template-columns: 20px 220px 1fr; gap: var(--ul-space-100); padding: var(--ul-space-100) 0; border-top: var(--ul-border-width) solid var(--ul-border); --door-knock: var(--ul-surface); }
+.table-note { font: var(--ul-font-body-small); color: var(--ul-text-subtlest); margin: var(--ul-space-150) 0 0; }
+.seeas-form { margin-top: var(--ul-space-150); display: grid; gap: var(--ul-space-050); }
+.seeas-form .field-label:not(:first-child) { margin-top: var(--ul-space-100); }
+.avatar { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font: var(--ul-font-body-small); font-size: 10px; font-weight: var(--ul-weight-semibold); background: var(--ul-neutral); color: var(--ul-text); }
+.seeas-result { margin-top: var(--ul-space-200); padding-top: var(--ul-space-150); border-top: var(--ul-border-width) solid var(--ul-border); }
+.seeas-title { font: var(--ul-font-heading-xsmall); margin: 0 0 var(--ul-space-100); }
+.seeas-result .door-btn { cursor: default; }
+.radios { border: 0; padding: 0; margin: var(--ul-space-150) 0 0; display: grid; gap: var(--ul-space-100); }
+.radio { display: grid; grid-template-columns: 20px 1fr; gap: var(--ul-space-100); padding: var(--ul-space-100); border-radius: var(--ul-radius-medium); cursor: pointer; }
+.radio:hover { background: var(--ul-hover); }
+.radio-dot { width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--ul-border-input); background: var(--ul-input); }
+.radio.is-checked .radio-dot { border: 5px solid var(--ul-brand-bold); }
+.radio.is-focus .radio-dot { outline: 2px solid var(--ul-focus); outline-offset: 2px; }
+.radio-help { font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
+.plain { margin: var(--ul-space-100) 0 0; padding-left: var(--ul-space-250); display: grid; gap: var(--ul-space-075); }
+
+/* Legend */
+.legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--ul-space-200); padding: var(--ul-space-200); background: var(--ul-surface); border: var(--ul-border-width) solid var(--ul-border); border-radius: var(--ul-radius-large); width: 1080px; max-width: 100%; --door-knock: var(--ul-surface); }
+.legend-item { display: grid; grid-template-columns: 28px 1fr; gap: var(--ul-space-150); color: var(--state); }
+.legend-t { color: var(--state); font-weight: var(--ul-weight-semibold); }
+.legend-item p { margin: var(--ul-space-025) 0 0; color: var(--ul-text-subtle); font: var(--ul-font-body-small); }
+.legend + figcaption { margin-bottom: var(--ul-space-150); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Open door: frame with the leaf swung open. -->
+    <symbol id="door-available" viewBox="0 0 28 32">
+      <path d="M7 30V4h14v26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M7 3.6 14.4 7v19.6L7 30.4z" fill="currentColor"/>
+    </symbol>
+    <!-- Closed and barred: solid door, bar across and out past the frame. -->
+    <symbol id="door-hidden" viewBox="0 0 28 32">
+      <rect x="7" y="4" width="14" height="26" rx="1" fill="currentColor"/>
+      <path d="M7 14.3h14M7 19.7h14" style="stroke:var(--door-knock)" stroke-width="1.3"/>
+      <path d="M2.6 17h22.8" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+    </symbol>
+    <!-- Closed, with a form on it: Jira checks fields when you submit. -->
+    <symbol id="door-submit" viewBox="0 0 28 32">
+      <rect x="8" y="5" width="12" height="24" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M11 11h6M11 15h6M11 19h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <!-- Dashed frame with a question mark: a rule Unlatch can't check. -->
+    <symbol id="door-unknown" viewBox="0 0 28 32">
+      <rect x="8" y="5" width="12" height="24" rx="1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3.2 2.4"/>
+      <path d="M11.6 13.2a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="14" cy="21.4" r="1.15" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.4 2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-jira" viewBox="0 0 16 16"><path d="M8 1.8 14.2 8 8 14.2 1.8 8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m5.6 8 1.7 1.7L10.6 6.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8V8l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-error" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="currentColor"/><path d="M8 4.6v4.2" style="stroke:var(--door-knock)" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.1" r="1" style="fill:var(--door-knock)"/></symbol>
+  </defs>
+</svg>
+<div class="doc">
+  <header><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<h1 class="doc-title">Unlatch: screens</h1></header>
+  <p class="doc-note">A static mock with no network requests and no scripts. Colours come from tokens.css, inlined here, so the light and dark columns use the same Atlassian token values Jira uses. Where Atlassian Sans isn’t installed, text falls back to the system sans. Controls are stand-ins for the @atlaskit components named in spec.md. The data is the practice project’s purchase request PUR-12, “Standing desks for the Leeds office”.</p>
+
+  <h2 class="sec">Door states</h2>
+  <p class="sec-note">Every door has its own shape, words and colour, so no state relies on colour alone.</p>
+  <figure><div class="legend" data-color-mode="light"><div class="legend-item s-available"><svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><div><b class="legend-t">Open</b><p>You can make this move. The leaf is swung open.</p></div></div><div class="legend-item s-hidden"><svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><div><b class="legend-t">Blocked</b><p>A condition hides it from you: a role, a group, open sub-tasks. Solid and barred.</p></div></div><div class="legend-item s-submit"><svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><div><b class="legend-t">Checked when you submit</b><p>You can try it, but a field rule will reject it as things stand. A form on the door.</p></div></div><div class="legend-item s-unknown"><svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><div><b class="legend-t">Can’t check</b><p>A rule Unlatch can’t read, such as a Jira expression. A dashed frame.</p></div></div></div><figcaption>Light</figcaption></figure>
+  <figure style="margin-top:12px"><div class="legend" data-color-mode="dark"><div class="legend-item s-available"><svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><div><b class="legend-t">Open</b><p>You can make this move. The leaf is swung open.</p></div></div><div class="legend-item s-hidden"><svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><div><b class="legend-t">Blocked</b><p>A condition hides it from you: a role, a group, open sub-tasks. Solid and barred.</p></div></div><div class="legend-item s-submit"><svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><div><b class="legend-t">Checked when you submit</b><p>You can try it, but a field rule will reject it as things stand. A form on the door.</p></div></div><div class="legend-item s-unknown"><svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><div><b class="legend-t">Can’t check</b><p>A rule Unlatch can’t read, such as a Jira expression. A dashed frame.</p></div></div></div><figcaption>Dark</figcaption></figure>
+
+  <h2 class="sec">(a) Issue context panel</h2>
+  <p class="sec-note">Left (light): the person pressed “Fill Cost centre” on Get quotes, and the field opens in place. Right (dark): Approve is expanded to show its rules, with the focus ring on its toggle, the Get quotes row hovered and the Close door hovered in the strip.</p>
+  <div class="pair">
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit" aria-current="true" aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Approve: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-submit is-open" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="true" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <label class="field-label" for="cc-light">Cost centre <span class="req" aria-hidden="true">*</span></label>
+  <div class="select" id="cc-light" role="combobox" aria-expanded="false" tabindex="0"><span>FIN-204 Facilities</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></div>
+  <p class="helper">Jira checks this field when you move the item.</p>
+  <div class="actions"><button class="btn btn-primary">Save and get quotes</button><button class="btn btn-subtle">Cancel</button></div>
+  <div class="move-foot in-body"><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span><span class="dot">·</span><span class="conf">Jira shows you this move</span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Close</span><span class="move-to"> to Closed</span></div>
+        <p class="move-state"><span class="lead">Blocked by 2 open sub-tasks.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Close"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <ul class="items">
+    <li><a href="#" class="key">PUR-14</a><span class="sum">Get a second quote</span><span class="lozenge lz-inprogress">In progress</span></li>
+    <li><a href="#" class="key">PUR-15</a><span class="sum">Confirm delivery address</span><span class="lozenge lz-todo">To do</span></li>
+  </ul>
+  <div class="actions"><p class="helper flush">Finish both and this move opens.</p><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Approve</span><span class="move-to"> to Approved</span></div>
+        <p class="move-state"><span class="lead">Not available to you.</span> Only the <b>Finance approvers</b> role can approve.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Approve"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <div class="actions"><button class="btn">Ask Finance approvers</button><span class="push"></span></div>
+  <p class="helper">They get a Jira notification with a link to this item. Unlatch doesn’t show who is in the role.</p></div>
+    
+  </article>
+      
+  <article class="move s-unknown" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-unknown"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Escalate</span><span class="move-to"> to Escalated</span></div>
+        <p class="move-state"><span class="lead">Unlatch can’t check this rule.</span> It’s a custom Jira expression, so we don’t guess.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Escalate"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <p class="helper flush">Jira doesn’t list this move for you right now.</p>
+  <div class="actions"><button class="btn btn-subtle">Ask your Jira admin</button></div></div>
+    
+  </article>
+    </div>
+    <div class="panel-foot"><span>Checked 12 seconds ago</span><button class="link-btn">Refresh</button></div></div>
+  </div><figcaption>Light: fill a field in place</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden is-hover"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-hidden" aria-current="true" aria-label="Approve: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-submit" >
+    <div class="move-head is-hover">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Fill Cost centre</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Close</span><span class="move-to"> to Closed</span></div>
+        <p class="move-state"><span class="lead">Blocked by 2 open sub-tasks.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Close"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <ul class="items">
+    <li><a href="#" class="key">PUR-14</a><span class="sum">Get a second quote</span><span class="lozenge lz-inprogress">In progress</span></li>
+    <li><a href="#" class="key">PUR-15</a><span class="sum">Confirm delivery address</span><span class="lozenge lz-todo">To do</span></li>
+  </ul>
+  <div class="actions"><p class="helper flush">Finish both and this move opens.</p><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden is-open" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Approve</span><span class="move-to"> to Approved</span></div>
+        <p class="move-state"><span class="lead">Not available to you.</span> Only the <b>Finance approvers</b> role can approve.</p>
+      </div>
+      <button class="why is-focus" aria-expanded="true" aria-label="Why: Approve"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <div class="actions"><button class="btn">Ask Finance approvers</button></div>
+  <p class="helper">They get a Jira notification with a link to this item. Unlatch doesn’t show who is in the role.</p>
+  <h4 class="why-h">Rules on this move</h4>
+  <ul class="rules">
+    <li class="fail"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg><span><b>Not met:</b> you need the Finance approvers role. <span class="rule-kind">Condition</span></span></li>
+    <li class="pass"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Met:</b> you have the Transition work items permission. <span class="rule-kind">Permission</span></span></li>
+  </ul>
+  <div class="move-foot in-body"><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span><span class="dot">·</span><span class="conf">Jira also hides Approve from you</span></div></div>
+    
+  </article>
+      
+  <article class="move s-unknown" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-unknown"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Escalate</span><span class="move-to"> to Escalated</span></div>
+        <p class="move-state"><span class="lead">Unlatch can’t check this rule.</span> It’s a custom Jira expression, so we don’t guess.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Escalate"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <p class="helper flush">Jira doesn’t list this move for you right now.</p>
+  <div class="actions"><button class="btn btn-subtle">Ask your Jira admin</button></div></div>
+    
+  </article>
+    </div>
+    <div class="panel-foot"><span>Checked 12 seconds ago</span><button class="link-btn">Refresh</button></div></div>
+  </div><figcaption>Dark: why you can’t approve</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden is-hover"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-hidden" aria-current="true" aria-label="Approve: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-submit" >
+    <div class="move-head is-hover">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Fill Cost centre</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Close</span><span class="move-to"> to Closed</span></div>
+        <p class="move-state"><span class="lead">Blocked by 2 open sub-tasks.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Close"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <ul class="items">
+    <li><a href="#" class="key">PUR-14</a><span class="sum">Get a second quote</span><span class="lozenge lz-inprogress">In progress</span></li>
+    <li><a href="#" class="key">PUR-15</a><span class="sum">Confirm delivery address</span><span class="lozenge lz-todo">To do</span></li>
+  </ul>
+  <div class="actions"><p class="helper flush">Finish both and this move opens.</p><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden is-open" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Approve</span><span class="move-to"> to Approved</span></div>
+        <p class="move-state"><span class="lead">Not available to you.</span> Only the <b>Finance approvers</b> role can approve.</p>
+      </div>
+      <button class="why is-focus" aria-expanded="true" aria-label="Why: Approve"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <div class="actions"><button class="btn">Ask Finance approvers</button></div>
+  <p class="helper">They get a Jira notification with a link to this item. Unlatch doesn’t show who is in the role.</p>
+  <h4 class="why-h">Rules on this move</h4>
+  <ul class="rules">
+    <li class="fail"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg><span><b>Not met:</b> you need the Finance approvers role. <span class="rule-kind">Condition</span></span></li>
+    <li class="pass"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Met:</b> you have the Transition work items permission. <span class="rule-kind">Permission</span></span></li>
+  </ul>
+  <div class="move-foot in-body"><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span><span class="dot">·</span><span class="conf">Jira also hides Approve from you</span></div></div>
+    
+  </article>
+      
+  <article class="move s-unknown" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-unknown"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Escalate</span><span class="move-to"> to Escalated</span></div>
+        <p class="move-state"><span class="lead">Unlatch can’t check this rule.</span> It’s a custom Jira expression, so we don’t guess.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Escalate"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <p class="helper flush">Jira doesn’t list this move for you right now.</p>
+  <div class="actions"><button class="btn btn-subtle">Ask your Jira admin</button></div></div>
+    
+  </article>
+    </div>
+    <div class="panel-foot"><span>Checked 12 seconds ago</span><button class="link-btn">Refresh</button></div></div>
+  </div><figcaption>Light: the same state as the dark panel</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit" aria-current="true" aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Approve: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-submit is-open" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="true" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <label class="field-label" for="cc-dark">Cost centre <span class="req" aria-hidden="true">*</span></label>
+  <div class="select" id="cc-dark" role="combobox" aria-expanded="false" tabindex="0"><span>FIN-204 Facilities</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></div>
+  <p class="helper">Jira checks this field when you move the item.</p>
+  <div class="actions"><button class="btn btn-primary">Save and get quotes</button><button class="btn btn-subtle">Cancel</button></div>
+  <div class="move-foot in-body"><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span><span class="dot">·</span><span class="conf">Jira shows you this move</span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Close</span><span class="move-to"> to Closed</span></div>
+        <p class="move-state"><span class="lead">Blocked by 2 open sub-tasks.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Close"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <ul class="items">
+    <li><a href="#" class="key">PUR-14</a><span class="sum">Get a second quote</span><span class="lozenge lz-inprogress">In progress</span></li>
+    <li><a href="#" class="key">PUR-15</a><span class="sum">Confirm delivery address</span><span class="lozenge lz-todo">To do</span></li>
+  </ul>
+  <div class="actions"><p class="helper flush">Finish both and this move opens.</p><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Approve</span><span class="move-to"> to Approved</span></div>
+        <p class="move-state"><span class="lead">Not available to you.</span> Only the <b>Finance approvers</b> role can approve.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Approve"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <div class="actions"><button class="btn">Ask Finance approvers</button><span class="push"></span></div>
+  <p class="helper">They get a Jira notification with a link to this item. Unlatch doesn’t show who is in the role.</p></div>
+    
+  </article>
+      
+  <article class="move s-unknown" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-unknown"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Escalate</span><span class="move-to"> to Escalated</span></div>
+        <p class="move-state"><span class="lead">Unlatch can’t check this rule.</span> It’s a custom Jira expression, so we don’t guess.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Escalate"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body">
+  <p class="helper flush">Jira doesn’t list this move for you right now.</p>
+  <div class="actions"><button class="btn btn-subtle">Ask your Jira admin</button></div></div>
+    
+  </article>
+    </div>
+    <div class="panel-foot"><span>Checked 12 seconds ago</span><button class="link-btn">Refresh</button></div></div>
+  </div><figcaption>Dark: the same state as the light panel</figcaption></figure>
+  </div>
+
+  <div class="grid-states">
+    <h3>Moving (other rows inert) and after the move</h3>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit" aria-current="true" aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Approve: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available is-inert" aria-disabled="true">
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    
+    
+  </article>
+      
+  <article class="move s-submit is-open" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="true" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><p class="helper flush" role="status"><span class="spinner" aria-hidden="true"></span>Saving Cost centre, then moving to Quoting…</p></div>
+    
+  </article>
+      
+  <article class="move s-hidden is-inert" aria-disabled="true">
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Close</span><span class="move-to"> to Closed</span></div>
+        <p class="move-state"><span class="lead">Blocked by 2 open sub-tasks.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Close"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    
+    
+  </article>
+      <p class="inert-note">Other moves wait until this one finishes.</p>
+    </div></div>
+  </div><figcaption>Light: moving</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit" aria-current="true" aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Approve: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available is-inert" aria-disabled="true">
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    
+    
+  </article>
+      
+  <article class="move s-submit is-open" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="true" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><p class="helper flush" role="status"><span class="spinner" aria-hidden="true"></span>Saving Cost centre, then moving to Quoting…</p></div>
+    
+  </article>
+      
+  <article class="move s-hidden is-inert" aria-disabled="true">
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Close</span><span class="move-to"> to Closed</span></div>
+        <p class="move-state"><span class="lead">Blocked by 2 open sub-tasks.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Close"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    
+    
+  </article>
+      <p class="inert-note">Other moves wait until this one finishes.</p>
+    </div></div>
+  </div><figcaption>Dark: moving</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="flag" role="status"><svg class="ic flag-ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Moved to Quoting.</b> Cost centre saved as FIN-204.</span></div>
+    
+  <section class="strip" aria-label="Moves from Quoting">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Quoting</span></div>
+    <div class="doors" style="grid-template-columns:repeat(3,1fr)">
+      <button class="door-btn s-available"  aria-label="Choose supplier: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Choose supplier</span>
+      </button>
+      <button class="door-btn s-available"  aria-label="Back to approval: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Back to approval</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Cancel: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Cancel</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 2 of 3 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Choose supplier</span><span class="move-to"> to Ordering</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Choose supplier"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Choose supplier</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Back to approval</span><span class="move-to"> to Waiting for approval</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Back to approval"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Back to approval</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Cancel</span><span class="move-to"> to Cancelled</span></div>
+        <p class="move-state"><span class="lead">Not available to you.</span> Only the <b>Procurement</b> role can cancel.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Cancel"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Ask Procurement</button><span class="push"></span></div></div>
+    
+  </article>
+    </div></div>
+  </div><figcaption>Light: moved, new doors</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="flag" role="status"><svg class="ic flag-ic" aria-hidden="true"><use href="#i-check"/></svg><span><b>Moved to Quoting.</b> Cost centre saved as FIN-204.</span></div>
+    
+  <section class="strip" aria-label="Moves from Quoting">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Quoting</span></div>
+    <div class="doors" style="grid-template-columns:repeat(3,1fr)">
+      <button class="door-btn s-available"  aria-label="Choose supplier: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Choose supplier</span>
+      </button>
+      <button class="door-btn s-available"  aria-label="Back to approval: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Back to approval</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Cancel: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Cancel</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 2 of 3 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Choose supplier</span><span class="move-to"> to Ordering</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Choose supplier"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Choose supplier</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Back to approval</span><span class="move-to"> to Waiting for approval</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Back to approval"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Back to approval</button><span class="push"></span></div></div>
+    
+  </article>
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Cancel</span><span class="move-to"> to Cancelled</span></div>
+        <p class="move-state"><span class="lead">Not available to you.</span> Only the <b>Procurement</b> role can cancel.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Cancel"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Ask Procurement</button><span class="push"></span></div></div>
+    
+  </article>
+    </div></div>
+  </div><figcaption>Dark: moved, new doors</figcaption></figure>
+    <h3>Loading and empty</h3>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <section class="strip is-loading" aria-hidden="true">
+      <div class="strip-from"><span class="sk" style="width:34px"></span><span class="sk" style="width:130px"></span></div>
+      <div class="doors" style="grid-template-columns:repeat(5,1fr)"><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:36px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div></div>
+    </section>
+    <p class="loading-line" role="status">Reading this item’s workflow…</p>
+    <div class="moves" aria-hidden="true">
+      <div class="sk-row"><span class="sk sk-glyph"></span><div><span class="sk" style="width:46%"></span><span class="sk" style="width:82%"></span></div></div><div class="sk-row"><span class="sk sk-glyph"></span><div><span class="sk" style="width:46%"></span><span class="sk" style="width:70%"></span></div></div><div class="sk-row"><span class="sk sk-glyph"></span><div><span class="sk" style="width:46%"></span><span class="sk" style="width:76%"></span></div></div>
+    </div></div>
+  </div><figcaption>Light: loading</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <section class="strip is-loading" aria-hidden="true">
+      <div class="strip-from"><span class="sk" style="width:34px"></span><span class="sk" style="width:130px"></span></div>
+      <div class="doors" style="grid-template-columns:repeat(5,1fr)"><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:36px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div><div class="door-btn"><span class="sk sk-door"></span><span class="sk" style="width:40px"></span></div></div>
+    </section>
+    <p class="loading-line" role="status">Reading this item’s workflow…</p>
+    <div class="moves" aria-hidden="true">
+      <div class="sk-row"><span class="sk sk-glyph"></span><div><span class="sk" style="width:46%"></span><span class="sk" style="width:82%"></span></div></div><div class="sk-row"><span class="sk sk-glyph"></span><div><span class="sk" style="width:46%"></span><span class="sk" style="width:70%"></span></div></div><div class="sk-row"><span class="sk sk-glyph"></span><div><span class="sk" style="width:46%"></span><span class="sk" style="width:76%"></span></div></div>
+    </div></div>
+  </div><figcaption>Dark: loading</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="empty">
+      <div class="empty-art"><svg class="door door-xl" aria-hidden="true"><use href="#door-available"/></svg></div>
+      <h3>No moves out of Closed</h3>
+      <p>This item is in a status its workflow doesn’t leave, so there’s nothing to unlock.</p>
+      <p class="sub">Want to see Unlatch on a real approval flow? <a href="#">Open the practice project</a></p>
+    </div></div>
+  </div><figcaption>Light: empty (no moves out)</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="empty">
+      <div class="empty-art"><svg class="door door-xl" aria-hidden="true"><use href="#door-available"/></svg></div>
+      <h3>No moves out of Closed</h3>
+      <p>This item is in a status its workflow doesn’t leave, so there’s nothing to unlock.</p>
+      <p class="sub">Want to see Unlatch on a real approval flow? <a href="#">Open the practice project</a></p>
+    </div></div>
+  </div><figcaption>Dark: empty</figcaption></figure>
+    <h3>Nothing in your way, and when Jira disagrees</h3>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Draft">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-todo">Draft</span></div>
+    <div class="doors" style="grid-template-columns:repeat(2,1fr)">
+      <button class="door-btn s-available"  aria-label="Submit for approval: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Submit for approval</span>
+      </button>
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make both moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Submit for approval</span><span class="move-to"> to Waiting for approval</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Submit for approval"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Submit for approval</button></div></div>
+    
+  </article>
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+    </div></div>
+  </div><figcaption>Light: every move open</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Draft">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-todo">Draft</span></div>
+    <div class="doors" style="grid-template-columns:repeat(2,1fr)">
+      <button class="door-btn s-available"  aria-label="Submit for approval: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Submit for approval</span>
+      </button>
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make both moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Submit for approval</span><span class="move-to"> to Waiting for approval</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Submit for approval"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Submit for approval</button></div></div>
+    
+  </article>
+      
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+    </div></div>
+  </div><figcaption>Dark: every move open</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(2,1fr)">
+      <button class="door-btn s-hidden"  aria-label="Withdraw: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 0 of 2 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira, except where marked</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">Jira hides this move from you.</span> Unlatch read the rules as open to you, so something we can’t see is in the way.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn btn-subtle">Ask your Jira admin</button><span class="push"><span class="conf conf-warn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Jira disagrees</span></span></div><p class="helper">We show Jira’s answer and record the mismatch so it can be fixed.</p></div>
+    
+  </article>
+      
+  <article class="move s-submit" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Fill Cost centre</button><span class="push"></span></div></div>
+    
+  </article>
+    </div></div>
+  </div><figcaption>Light: Jira disagrees with Unlatch</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(2,1fr)">
+      <button class="door-btn s-hidden"  aria-label="Withdraw: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 0 of 2 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-jira"/></svg>Verified by Jira, except where marked</span></p>
+  </section>
+    <div class="moves" role="list">
+      
+  <article class="move s-hidden" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-hidden"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">Jira hides this move from you.</span> Unlatch read the rules as open to you, so something we can’t see is in the way.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn btn-subtle">Ask your Jira admin</button><span class="push"><span class="conf conf-warn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Jira disagrees</span></span></div><p class="helper">We show Jira’s answer and record the mismatch so it can be fixed.</p></div>
+    
+  </article>
+      
+  <article class="move s-submit" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Fill Cost centre</button><span class="push"></span></div></div>
+    
+  </article>
+    </div></div>
+  </div><figcaption>Dark: Jira disagrees</figcaption></figure>
+    <h3>Errors</h3>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="msg msg-error" role="alert">
+      <svg class="ic msg-ic" aria-hidden="true"><use href="#i-error"/></svg>
+      <div>
+        <h3>Unlatch couldn’t read this item’s workflow</h3>
+        <p>Jira answered 403: the app isn’t allowed to read workflows on this site. Ask your Jira admin to check Unlatch’s access.</p>
+        <div class="actions"><button class="btn">Try again</button><button class="btn btn-subtle">Copy details</button></div>
+      </div>
+    </div></div>
+  </div><figcaption>Light: can’t read the workflow</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="msg msg-error" role="alert">
+      <svg class="ic msg-ic" aria-hidden="true"><use href="#i-error"/></svg>
+      <div>
+        <h3>Unlatch couldn’t read this item’s workflow</h3>
+        <p>Jira answered 403: the app isn’t allowed to read workflows on this site. Ask your Jira admin to check Unlatch’s access.</p>
+        <div class="actions"><button class="btn">Try again</button><button class="btn btn-subtle">Copy details</button></div>
+      </div>
+    </div></div>
+  </div><figcaption>Dark: can’t read the workflow</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="light">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="msg msg-info" role="status">
+      <svg class="ic msg-ic" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><p>Jira didn’t answer our check, so these verdicts are <b>computed from your rules</b>, not verified.</p></div>
+    </div>
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(2,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 2 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Computed from your rules</span></p>
+  </section>
+    <div class="moves" role="list">
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+  <article class="move s-submit" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Fill Cost centre</button><span class="push"></span></div></div>
+    
+  </article></div></div>
+  </div><figcaption>Light: Jira didn’t confirm (no oracle)</figcaption></figure>
+    <figure>
+  <div class="jira-side" data-color-mode="dark">
+    <div class="jira-head" title="Drawn by Jira (issueContext title and icon)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<span>Unlatch</span><svg class="ic chev-head" aria-hidden="true"><use href="#i-chev"/></svg></div>
+    <div class="panel">
+    <div class="msg msg-info" role="status">
+      <svg class="ic msg-ic" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><p>Jira didn’t answer our check, so these verdicts are <b>computed from your rules</b>, not verified.</p></div>
+    </div>
+    
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(2,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>You can make 1 of 2 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Computed from your rules</span></p>
+  </section>
+    <div class="moves" role="list">
+  <article class="move s-available" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-available"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Withdraw</span><span class="move-to"> to Withdrawn</span></div>
+        <p class="move-state"><span class="lead">You can make this move.</span></p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Withdraw"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Withdraw</button><span class="push"></span></div></div>
+    
+  </article>
+  <article class="move s-submit" >
+    <div class="move-head">
+      <svg class="door door-sm" aria-hidden="true"><use href="#door-submit"/></svg>
+      <div class="move-main">
+        <div class="move-title"><span class="move-name">Get quotes</span><span class="move-to"> to Quoting</span></div>
+        <p class="move-state"><span class="lead">Checked when you submit.</span> Needs <b>Cost centre</b>, which is empty.</p>
+      </div>
+      <button class="why" aria-expanded="false" aria-label="Why: Get quotes"><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="move-body"><div class="actions"><button class="btn">Fill Cost centre</button><span class="push"></span></div></div>
+    
+  </article></div></div>
+  </div><figcaption>Dark: Jira didn’t confirm</figcaption></figure>
+  </div>
+
+  <h2 class="sec">(b) Project page: See as, the audit and the practice project</h2>
+  <p class="sec-note">Admins only. Every verdict here is labelled “Computed from your rules”, because Jira can only confirm moves for the person calling it. The first audit row is shown hovered.</p>
+  <figure>
+  <div class="page" data-color-mode="light">
+    <div class="crumbs">Purchase requests <span>/</span> Apps <span>/</span> Unlatch</div>
+    <div class="page-head">
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+
+      <div><h1>Unlatch</h1><p class="page-sub">Moves on this project’s workflows, checked for everyone on the team.</p></div>
+    </div>
+    <div class="page-grid">
+      <main>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Doors nobody on this team can open</h2>
+            <p class="card-sub"><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Computed from your rules</span><span class="dot">·</span>2 workflows, 42 moves checked, 4 minutes ago</p></div>
+            <button class="btn">Run again</button>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span class="metric-n">3</span><span class="metric-l">doors nobody can open</span></div>
+            <div class="metric"><span class="metric-n">11</span><span class="metric-l">open items stuck behind them</span></div>
+            <div class="metric"><span class="metric-n">2</span><span class="metric-l">rules Unlatch can’t check</span></div>
+          </div>
+          <table class="audit">
+            <thead><tr><th scope="col">Move</th><th scope="col">Why nobody can make it</th><th scope="col" class="num">Stuck</th><th scope="col"><span class="vh">Action</span></th></tr></thead>
+            <tbody>
+              
+              <tr class="is-hover">
+                <td><div class="audit-move"><svg class="door door-sm c-hidden" aria-hidden="true"><use href="#door-hidden"/></svg><div><span class="move-name">Approve over £5,000</span><span class="audit-path">Waiting for budget holder → Approved</span></div></div></td>
+                <td class="audit-why">Needs the <b>Budget holders</b> role, and nobody is in it.</td>
+                <td class="num"><a href="#">7 items</a></td>
+                <td><button class="btn btn-subtle">Open workflow</button></td>
+              </tr>
+              <tr class="">
+                <td><div class="audit-move"><svg class="door door-sm c-submit" aria-hidden="true"><use href="#door-submit"/></svg><div><span class="move-name">Choose supplier</span><span class="audit-path">Quoting → Ordering</span></div></div></td>
+                <td class="audit-why"><b>Supplier</b> is required, but it isn’t on this move’s screen, so nobody can fill it in.</td>
+                <td class="num"><a href="#">3 items</a></td>
+                <td><button class="btn btn-subtle">Open workflow</button></td>
+              </tr>
+              <tr class="">
+                <td><div class="audit-move"><svg class="door door-sm c-hidden" aria-hidden="true"><use href="#door-hidden"/></svg><div><span class="move-name">Sign off</span><span class="audit-path">Received → Closed</span></div></div></td>
+                <td class="audit-why">The person who approved can’t also sign off, and <b>Finance leads</b> has one member.</td>
+                <td class="num"><a href="#">1 item</a></td>
+                <td><button class="btn btn-subtle">Open workflow</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="table-note">Unlatch reads these from your workflow, roles and screens. Rules added by other apps or written as Jira expressions are counted as “can’t check”, never guessed.</p>
+        </section>
+        <section class="card" style="margin-top:var(--ul-space-200)">
+          <h2>Rules Unlatch can’t check</h2>
+          <p class="card-sub">These moves may be blocked in ways Unlatch can’t see. Jira still enforces them.</p>
+          <ul class="cant">
+            <li><svg class="door door-sm c-unknown" aria-hidden="true"><use href="#door-unknown"/></svg><div><span class="move-name">Escalate</span><span class="audit-path">Waiting for approval → Escalated</span></div><span>A condition written as a Jira expression.</span></li>
+            <li><svg class="door door-sm c-unknown" aria-hidden="true"><use href="#door-unknown"/></svg><div><span class="move-name">Mark received</span><span class="audit-path">Ordering → Received</span></div><span>A validator added by another app.</span></li>
+          </ul>
+        </section>
+      </main>
+      <aside>
+        <section class="card">
+          <h2>See as</h2>
+          <p class="card-sub">Check what someone else can do on one item. Only Jira admins see this.</p>
+          <div class="seeas-form">
+            <label class="field-label" for="who-light">Person</label>
+            <div class="select" id="who-light" tabindex="0"><span class="avatar" aria-hidden="true">PS</span><span>Priya Shah</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></div>
+            <label class="field-label" for="key-light">Work item</label>
+            <div class="input" id="key-light">PUR-12</div>
+            <div class="actions"><button class="btn btn-primary">Show moves</button></div>
+          </div>
+          <div class="seeas-result">
+            <p class="seeas-title">As Priya Shah on PUR-12</p>
+            
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-available"  aria-label="Approve: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>Priya can make 2 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Computed from your rules</span></p>
+  </section>
+          </div>
+        </section>
+        <section class="card practice">
+          <div class="card-head tight"><h2>Practice project</h2><span class="lozenge lz-practice">Practice data</span></div>
+          <p>Purchase requests (practice) has a real approval workflow: Finance-only approval, a required Cost centre, a sub-task rule and separation of duties. 6 sample items.</p>
+          <p class="card-sub">Created 18 Dec by you. Everything it made is labelled practice.</p>
+          <div class="actions"><button class="btn">Open practice project</button><button class="btn btn-subtle">Remove it</button></div>
+        </section>
+      </aside>
+    </div>
+  </div><figcaption>Light</figcaption></figure>
+  <figure style="margin-top:24px">
+  <div class="page" data-color-mode="dark">
+    <div class="crumbs">Purchase requests <span>/</span> Apps <span>/</span> Unlatch</div>
+    <div class="page-head">
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+
+      <div><h1>Unlatch</h1><p class="page-sub">Moves on this project’s workflows, checked for everyone on the team.</p></div>
+    </div>
+    <div class="page-grid">
+      <main>
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Doors nobody on this team can open</h2>
+            <p class="card-sub"><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Computed from your rules</span><span class="dot">·</span>2 workflows, 42 moves checked, 4 minutes ago</p></div>
+            <button class="btn">Run again</button>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span class="metric-n">3</span><span class="metric-l">doors nobody can open</span></div>
+            <div class="metric"><span class="metric-n">11</span><span class="metric-l">open items stuck behind them</span></div>
+            <div class="metric"><span class="metric-n">2</span><span class="metric-l">rules Unlatch can’t check</span></div>
+          </div>
+          <table class="audit">
+            <thead><tr><th scope="col">Move</th><th scope="col">Why nobody can make it</th><th scope="col" class="num">Stuck</th><th scope="col"><span class="vh">Action</span></th></tr></thead>
+            <tbody>
+              
+              <tr class="is-hover">
+                <td><div class="audit-move"><svg class="door door-sm c-hidden" aria-hidden="true"><use href="#door-hidden"/></svg><div><span class="move-name">Approve over £5,000</span><span class="audit-path">Waiting for budget holder → Approved</span></div></div></td>
+                <td class="audit-why">Needs the <b>Budget holders</b> role, and nobody is in it.</td>
+                <td class="num"><a href="#">7 items</a></td>
+                <td><button class="btn btn-subtle">Open workflow</button></td>
+              </tr>
+              <tr class="">
+                <td><div class="audit-move"><svg class="door door-sm c-submit" aria-hidden="true"><use href="#door-submit"/></svg><div><span class="move-name">Choose supplier</span><span class="audit-path">Quoting → Ordering</span></div></div></td>
+                <td class="audit-why"><b>Supplier</b> is required, but it isn’t on this move’s screen, so nobody can fill it in.</td>
+                <td class="num"><a href="#">3 items</a></td>
+                <td><button class="btn btn-subtle">Open workflow</button></td>
+              </tr>
+              <tr class="">
+                <td><div class="audit-move"><svg class="door door-sm c-hidden" aria-hidden="true"><use href="#door-hidden"/></svg><div><span class="move-name">Sign off</span><span class="audit-path">Received → Closed</span></div></div></td>
+                <td class="audit-why">The person who approved can’t also sign off, and <b>Finance leads</b> has one member.</td>
+                <td class="num"><a href="#">1 item</a></td>
+                <td><button class="btn btn-subtle">Open workflow</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="table-note">Unlatch reads these from your workflow, roles and screens. Rules added by other apps or written as Jira expressions are counted as “can’t check”, never guessed.</p>
+        </section>
+        <section class="card" style="margin-top:var(--ul-space-200)">
+          <h2>Rules Unlatch can’t check</h2>
+          <p class="card-sub">These moves may be blocked in ways Unlatch can’t see. Jira still enforces them.</p>
+          <ul class="cant">
+            <li><svg class="door door-sm c-unknown" aria-hidden="true"><use href="#door-unknown"/></svg><div><span class="move-name">Escalate</span><span class="audit-path">Waiting for approval → Escalated</span></div><span>A condition written as a Jira expression.</span></li>
+            <li><svg class="door door-sm c-unknown" aria-hidden="true"><use href="#door-unknown"/></svg><div><span class="move-name">Mark received</span><span class="audit-path">Ordering → Received</span></div><span>A validator added by another app.</span></li>
+          </ul>
+        </section>
+      </main>
+      <aside>
+        <section class="card">
+          <h2>See as</h2>
+          <p class="card-sub">Check what someone else can do on one item. Only Jira admins see this.</p>
+          <div class="seeas-form">
+            <label class="field-label" for="who-dark">Person</label>
+            <div class="select" id="who-dark" tabindex="0"><span class="avatar" aria-hidden="true">PS</span><span>Priya Shah</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></div>
+            <label class="field-label" for="key-dark">Work item</label>
+            <div class="input" id="key-dark">PUR-12</div>
+            <div class="actions"><button class="btn btn-primary">Show moves</button></div>
+          </div>
+          <div class="seeas-result">
+            <p class="seeas-title">As Priya Shah on PUR-12</p>
+            
+  <section class="strip" aria-label="Moves from Waiting for approval">
+    <div class="strip-from"><span>From</span><span class="lozenge lz-inprogress">Waiting for approval</span></div>
+    <div class="doors" style="grid-template-columns:repeat(5,1fr)">
+      <button class="door-btn s-available"  aria-label="Withdraw: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Withdraw</span>
+      </button>
+      <button class="door-btn s-submit"  aria-label="Get quotes: checked when you submit">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-submit"/></svg><span class="door-label">Get quotes</span>
+      </button>
+      <button class="door-btn s-hidden"  aria-label="Close: blocked">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-hidden"/></svg><span class="door-label">Close</span>
+      </button>
+      <button class="door-btn s-available"  aria-label="Approve: open to you">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-available"/></svg><span class="door-label">Approve</span>
+      </button>
+      <button class="door-btn s-unknown"  aria-label="Escalate: Unlatch can’t check this rule">
+        <svg class="door door-lg" aria-hidden="true"><use href="#door-unknown"/></svg><span class="door-label">Escalate</span>
+      </button>
+    </div>
+    <p class="strip-caption"><span>Priya can make 2 of 5 moves.</span><span class="conf"><svg class="ic" aria-hidden="true"><use href="#i-calc"/></svg>Computed from your rules</span></p>
+  </section>
+          </div>
+        </section>
+        <section class="card practice">
+          <div class="card-head tight"><h2>Practice project</h2><span class="lozenge lz-practice">Practice data</span></div>
+          <p>Purchase requests (practice) has a real approval workflow: Finance-only approval, a required Cost centre, a sub-task rule and separation of duties. 6 sample items.</p>
+          <p class="card-sub">Created 18 Dec by you. Everything it made is labelled practice.</p>
+          <div class="actions"><button class="btn">Open practice project</button><button class="btn btn-subtle">Remove it</button></div>
+        </section>
+      </aside>
+    </div>
+  </div><figcaption>Dark</figcaption></figure>
+
+  <h2 class="sec">(c) Admin settings</h2>
+  <p class="sec-note">Roles and groups only is the default. The second option is shown with keyboard focus.</p>
+  <div class="pair"><figure>
+  <div class="page admin" data-color-mode="light">
+    <div class="crumbs">Jira settings <span>/</span> Apps <span>/</span> Unlatch</div>
+    <div class="page-head"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<div><h1>Unlatch settings</h1><p class="page-sub">Applies to every project on this site.</p></div></div>
+    <section class="card">
+      <h2>What people see when a move is blocked</h2>
+      <fieldset class="radios">
+        <legend class="vh">Privacy</legend>
+        <label class="radio is-checked"><span class="radio-dot" aria-hidden="true"></span><span><b>Roles and groups only</b> <span class="lozenge lz-todo">Default</span><br><span class="radio-help">People see “Ask Finance approvers”. Unlatch never shows who is in a role or group.</span></span></label>
+        <label class="radio is-focus"><span class="radio-dot" aria-hidden="true"></span><span><b>Roles, groups and names</b><br><span class="radio-help">People also see who in a project role can make the move. Members of a group stay hidden from anyone who isn’t in that group.</span></span></label>
+      </fieldset>
+      <div class="actions"><button class="btn btn-primary">Save</button><button class="btn btn-subtle">Cancel</button></div>
+    </section>
+    <section class="card">
+      <div class="card-head tight"><h2>Practice project</h2></div>
+      <p>Create a labelled project with a real approval workflow and 6 sample items, so you can see Unlatch work without touching real projects. One click removes all of it.</p>
+      <div class="actions"><button class="btn btn-primary">Create practice project</button></div>
+    </section>
+    <section class="card">
+      <h2>What Unlatch reads</h2>
+      <ul class="plain">
+        <li>Workflows, screens, roles and permissions, to check each move. Reading workflows needs the Administer Jira permission for the app.</li>
+        <li>The work item’s fields, sub-tasks and history, to check rules that depend on them.</li>
+        <li>Nothing leaves Atlassian. Unlatch calls no outside service and no AI model. Rovo does the chat.</li>
+      </ul>
+    </section>
+  </div><figcaption>Light</figcaption></figure><figure>
+  <div class="page admin" data-color-mode="dark">
+    <div class="crumbs">Jira settings <span>/</span> Apps <span>/</span> Unlatch</div>
+    <div class="page-head"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<div><h1>Unlatch settings</h1><p class="page-sub">Applies to every project on this site.</p></div></div>
+    <section class="card">
+      <h2>What people see when a move is blocked</h2>
+      <fieldset class="radios">
+        <legend class="vh">Privacy</legend>
+        <label class="radio is-checked"><span class="radio-dot" aria-hidden="true"></span><span><b>Roles and groups only</b> <span class="lozenge lz-todo">Default</span><br><span class="radio-help">People see “Ask Finance approvers”. Unlatch never shows who is in a role or group.</span></span></label>
+        <label class="radio is-focus"><span class="radio-dot" aria-hidden="true"></span><span><b>Roles, groups and names</b><br><span class="radio-help">People also see who in a project role can make the move. Members of a group stay hidden from anyone who isn’t in that group.</span></span></label>
+      </fieldset>
+      <div class="actions"><button class="btn btn-primary">Save</button><button class="btn btn-subtle">Cancel</button></div>
+    </section>
+    <section class="card">
+      <div class="card-head tight"><h2>Practice project</h2></div>
+      <p>Create a labelled project with a real approval workflow and 6 sample items, so you can see Unlatch work without touching real projects. One click removes all of it.</p>
+      <div class="actions"><button class="btn btn-primary">Create practice project</button></div>
+    </section>
+    <section class="card">
+      <h2>What Unlatch reads</h2>
+      <ul class="plain">
+        <li>Workflows, screens, roles and permissions, to check each move. Reading workflows needs the Administer Jira permission for the app.</li>
+        <li>The work item’s fields, sub-tasks and history, to check rules that depend on them.</li>
+        <li>Nothing leaves Atlassian. Unlatch calls no outside service and no AI model. Rovo does the chat.</li>
+      </ul>
+    </section>
+  </div><figcaption>Dark</figcaption></figure></div>
+
+  <h2 class="sec">Marks</h2>
+  <div class="pair" style="align-items:center">
+    <div style="background:#fff;padding:16px;border-radius:8px;display:flex;gap:16px;align-items:center"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#1E4D43"/>
+  
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#F6F0E2" stroke-width="2.3" stroke-linecap="round"/>
+  
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#E2AE48" stroke-width="2.6" stroke-linecap="round"/>
+  
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#F6F0E2"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="border-radius:50%" viewBox="0 0 32 32" aria-hidden="true">
+  
+  
+  <rect width="32" height="32" fill="#E2AE48"/>
+  <path d="M18.6 15v4.6a3.2 3.2 0 0 0 6.4 0V15" fill="none" stroke="#1E4D43" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M8.8 20.2 21 10.6" fill="none" stroke="#1E4D43" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="8.8" cy="20.2" r="3" fill="#1E4D43"/>
+</svg>
+</div>
+    <div style="background:#1F1F21;padding:16px;border-radius:8px;display:flex;gap:16px;align-items:center"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" aria-hidden="true">
+  
+  
+  <rect width="24" height="24" rx="5.5" fill="#EFE6D2"/>
+  <path d="M14.6 11.2v3.9a2.7 2.7 0 0 0 5.4 0v-3.9" fill="none" stroke="#1E4D43" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M6.2 15.4 16.6 7.2" fill="none" stroke="#94600F" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6.2" cy="15.4" r="2.5" fill="#1E4D43"/>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" style="border-radius:50%" viewBox="0 0 32 32" aria-hidden="true">
+  
+  
+  <rect width="32" height="32" fill="#E2AE48"/>
+  <path d="M18.6 15v4.6a3.2 3.2 0 0 0 6.4 0V15" fill="none" stroke="#1E4D43" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M8.8 20.2 21 10.6" fill="none" stroke="#1E4D43" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="8.8" cy="20.2" r="3" fill="#1E4D43"/>
+</svg>
+</div>
+  </div>
+</div>
+</body>
+</html>
