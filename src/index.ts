@@ -62,6 +62,13 @@ function issueKey(v: unknown): string {
   return k;
 }
 
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,19}$/;
+function projectKeyOf(v: unknown): string {
+  const k = String(v ?? '').trim().toUpperCase();
+  if (!PROJECT_KEY.test(k)) throw new JiraError(400, 'That doesn\'t look like a project key, like PUR.', 'BAD_KEY');
+  return k;
+}
+
 const resolver = new Resolver();
 const gw = () => new JiraGateway(forgeRequester);
 
@@ -103,7 +110,7 @@ resolver.define('askAudience', safe(async ({ payload, context }) => {
 }));
 
 resolver.define('getAudit', safe(async ({ payload }) => {
-  const projectKey = String(payload?.projectKey ?? '').toUpperCase();
+  const projectKey = projectKeyOf(payload?.projectKey);
   const g = gw();
   if (!(await g.isProjectAdmin(projectKey))) throw new JiraError(403, 'The audit is for project admins.', 'NOT_ADMIN');
   const { audit, unknownRuleKeys } = await g.audit(projectKey);
@@ -112,7 +119,7 @@ resolver.define('getAudit', safe(async ({ payload }) => {
 
 resolver.define('searchUsers', safe(async ({ payload }) => {
   const g = gw();
-  const projectKey = String(payload?.projectKey ?? '').toUpperCase();
+  const projectKey = projectKeyOf(payload?.projectKey);
   if (!(await g.isProjectAdmin(projectKey))) throw new JiraError(403, 'Only project admins can see moves as someone else.', 'NOT_ADMIN');
   return { ok: true, users: await g.searchUsers(String(payload?.query ?? '')) };
 }));
