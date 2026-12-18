@@ -1,0 +1,139 @@
+// The practice project card, on the project page and the admin page.
+
+import Button from '@atlaskit/button/new';
+import Lozenge from '@atlaskit/lozenge';
+import Spinner from '@atlaskit/spinner';
+import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition } from '@atlaskit/modal-dialog';
+import { useEffect, useState } from 'react';
+import type { Host, PracticeInfo, PracticeStep, UnlatchApi } from '../api/types';
+import { shortDate } from '../lib/time';
+import { Icon } from './Glyphs';
+
+type Phase = 'loading' | 'idle' | 'creating' | 'removing';
+
+interface Props {
+  api: UnlatchApi;
+  host: Host;
+  /** "aside" = compact copy on the project page; "admin" = the settings page. */
+  variant: 'aside' | 'admin';
+  onFlag: (text: string, kind?: 'success' | 'error') => void;
+}
+
+export function PracticeCard({ api, host, variant, onFlag }: Props) {
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [info, setInfo] = useState<PracticeInfo>({ exists: false });
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [step, setStep] = useState<PracticeStep | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    api.practiceStatus().then((r) => {
+      if (!live) return;
+      if (r.ok) setInfo(r);
+      else setError(r.error.message);
+      setPhase('idle');
+    });
+    return () => { live = false; };
+  }, [api]);
+
+  const create = async () => {
+    setError(null);
+    setPhase('creating');
+    const r = await api.createPractice(setStep);
+    setStep(null);
+    setPhase('idle');
+    if (!r.ok) {
+      setError(`Jira didn’t finish creating it: ${r.error.message} Try again to pick up where it stopped, or remove what was made.`);
+      const s2 = await api.practiceStatus();
+      if (s2.ok) setInfo(s2);
+      return;
+    }
+    setInfo(r);
+    onFlag(`${r.projectName ?? 'The practice project'} is ready.`);
+  };
+
+  const remove = async () => {
+    setConfirm(false);
+    setError(null);
+    setPhase('removing');
+    const r = await api.removePractice();
+    setPhase('idle');
+    if (!r.ok) { setError(`Jira didn’t finish removing it: ${r.error.message}`); return; }
+    setInfo({ exists: false });
+    onFlag('The practice project and everything it made are removed.');
+  };
+
+  const name = info.projectName ?? 'Purchase requests (practice)';
+  const count = info.issueCount || 7;
+  const half = info.exists && info.ready === false;
+  const STEP_TEXT: Record<PracticeStep, string> = {
+    setup: 'Adding the workflow and the approvers role…',
+    project: 'Creating the project…',
+    items: 'Adding sample requests…',
+  };
+
+  return (
+    <section className="card practice" aria-busy={phase !== 'idle'}>
+      <div className="card-head tight">
+        <h2>Practice project</h2>
+        {info.exists && <Lozenge appearance="moved">Practice data</Lozenge>}
+      </div>
+
+      {phase === 'loading' && <p className="running" role="status"><Spinner size="small" label="" /> Checking for a practice project…</p>}
+
+      {phase !== 'loading' && !info.exists && (
+        <>
+          <p>
+            {variant === 'admin'
+              ? `Create a labelled project with a real approval workflow and ${count} sample items, so you can see Unlatch work without touching real projects. One click removes all of it.`
+              : `A labelled project with a real approval workflow: approval by a Finance approvers role, a required due date, a sub-task rule and separation of duties. ${count} sample items. One click removes all of it.`}
+          </p>
+          {phase === 'creating' ? (
+            <p className="running" role="status"><Spinner size="small" label="" /> {step ? STEP_TEXT[step] : `Creating ${name}…`} This takes about 20 seconds.</p>
+          ) : (
+            <div className="actions"><Button appearance="primary" onClick={create}>Create practice project</Button></div>
+          )}
+        </>
+      )}
+
+      {phase !== 'loading' && info.exists && (
+        <>
+          <p>
+            <b>{name}</b> has a real approval workflow: approval by a Finance approvers role, a required due date, a sub-task rule and separation of duties. {count} sample items.
+          </p>
+          <p className="card-sub">
+            {info.createdAt ? `Created ${shortDate(info.createdAt)}. ` : ''}Everything it made is labelled practice.
+          </p>
+          {phase === 'creating' && <p className="running" role="status"><Spinner size="small" label="" /> {step ? STEP_TEXT[step] : 'Finishing…'}</p>}
+          {phase === 'removing' ? (
+            <p className="running" role="status"><Spinner size="small" label="" /> Removing {name}…</p>
+          ) : (
+            <div className="actions">
+              {half && <Button appearance="primary" onClick={create}>Finish setting it up</Button>}
+              <Button onClick={() => info.url && host.openPath(info.url)} isDisabled={!info.url}>Open practice project</Button>
+              <Button appearance="subtle" onClick={() => setConfirm(true)}>Remove it</Button>
+            </div>
+          )}
+        </>
+      )}
+
+      {error && <p className="inline-msg is-error msg-in" role="alert"><Icon name="error" /><span>{error}</span></p>}
+
+      <ModalTransition>
+        {confirm && (
+          <Modal onClose={() => setConfirm(false)} width="small">
+            <ModalHeader><ModalTitle appearance="danger">Remove the practice project?</ModalTitle></ModalHeader>
+            <ModalBody>
+              <p>This deletes {name}, its {count} items, its workflows and scheme, the Finance approvers (practice) role, and any statuses it created. Nothing else changes.</p>
+            </ModalBody>
+            <ModalFooter>
+              <Button appearance="subtle" onClick={() => setConfirm(false)}>Cancel</Button>
+              <Button appearance="danger" onClick={remove}>Remove</Button>
+            </ModalFooter>
+          </Modal>
+        )}
+      </ModalTransition>
+    </section>
+  );
+}

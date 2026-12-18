@@ -1,0 +1,45 @@
+{
+  "name": "unlatch-ui",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@atlaskit/button": "^25.8.6",
+    "@atlaskit/datetime-picker": "^19.5.9",
+    "@atlaskit/dynamic-table": "^19.3.11",
+    "@atlaskit/empty-state": "^12.2.5",
+    "@atlaskit/flag": "^19.0.16",
+    "@atlaskit/form": "^18.3.9",
+    "@atlaskit/icon": "^38.5.1",
+    "@atlaskit/lozenge": "^17.0.15",
+    "@atlaskit/modal-dialog": "^17.5.2",
+    "@atlaskit/radio": "^10.2.8",
+    "@atlaskit/section-message": "^10.3.1",
+    "@atlaskit/select": "^23.4.0",
+    "@atlaskit/spinner": "^20.4.5",
+    "@atlaskit/textfield": "^11.0.1",
+    "@atlaskit/tokens": "^20.17.0",
+    "@atlaskit/user-picker": "^14.15.2",
+    "@forge/bridge": "^7.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-intl": "^7.1.14"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

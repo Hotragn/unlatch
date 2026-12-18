@@ -205,7 +205,7 @@ export class JiraGateway {
     return evaluateIssue({ workflow, issue, viewer, directory, settings: req.settings, oracle });
   }
 
-  async audit(projectKey: string): Promise<{ audit: AuditResult; unknownRuleKeys: string[] }> {
+  async audit(projectKey: string): Promise<{ audit: AuditResult; unknownRuleKeys: string[]; unknownRules: { ruleKey: string; kind: 'condition' | 'validator'; transitionName: string; from: string[]; to: string; workflowName: string }[] }> {
     const project = must(await this.jira.asApp(p`/rest/api/3/project/${projectKey}`));
     const pairs = (project.issueTypes ?? []).map((t: any) => ({ projectId: project.id, issueTypeId: t.id }));
     const res = must(await this.jira.asApp('/rest/api/3/workflows', { method: 'POST', body: { projectAndIssueTypes: pairs } }));
@@ -240,16 +240,25 @@ export class JiraGateway {
     const audit = auditProject({ projectKey, workflows, directory: { statuses, fields, roles: aud.roles, groups: aud.groups, permissionNames: PERMISSION_NAMES }, issuesInStatus });
     const registry = RuleRegistry.default();
     const unknown = new Set<string>();
-    for (const t of all) {
-      const walk = (g?: { conditions?: { ruleKey: string }[]; conditionGroups?: unknown[] }) => {
-        if (!g) return;
-        for (const c of g.conditions ?? []) if (!registry.has(c.ruleKey)) unknown.add(c.ruleKey);
-        for (const sub of (g.conditionGroups ?? []) as any[]) walk(sub);
-      };
-      walk(t.conditions);
-      for (const v of t.validators ?? []) if (!registry.has(v.ruleKey)) unknown.add(v.ruleKey);
+    const unknownRules: { ruleKey: string; kind: 'condition' | 'validator'; transitionName: string; from: string[]; to: string; workflowName: string }[] = [];
+    for (const wf of workflows) {
+      const name = (id: string) => statuses[id]?.name ?? id;
+      for (const t of wf.transitions) {
+        const from = t.type === 'GLOBAL' ? ['Any status'] : t.fromStatusIds.map(name);
+        const note = (ruleKey: string, kind: 'condition' | 'validator') => {
+          unknown.add(ruleKey);
+          unknownRules.push({ ruleKey, kind, transitionName: t.name, from, to: name(t.toStatusId), workflowName: wf.name });
+        };
+        const walk = (g?: { conditions?: { ruleKey: string }[]; conditionGroups?: unknown[] }) => {
+          if (!g) return;
+          for (const c of g.conditions ?? []) if (!registry.has(c.ruleKey)) note(c.ruleKey, 'condition');
+          for (const sub of (g.conditionGroups ?? []) as any[]) walk(sub);
+        };
+        walk(t.conditions);
+        for (const v of t.validators ?? []) if (!registry.has(v.ruleKey)) note(v.ruleKey, 'validator');
+      }
     }
-    return { audit, unknownRuleKeys: [...unknown] };
+    return { audit, unknownRuleKeys: [...unknown], unknownRules };
   }
 
   async screenFields(screenId: string): Promise<string[] | undefined> {
@@ -286,7 +295,7 @@ export class JiraGateway {
    * Ask the people who can make a move. Members are resolved here, on the server, and are
    * never sent to the browser. Falls back to a comment naming the role.
    */
-  async ask(issueKey: string, moveName: string, audience: { kind: string; id: string; name: string }, fromName: string): Promise<'notify' | 'comment'> {
+  async ask(issueKey: string, moveName: string, audience: { kind: string; id: string; name: string }, fromName: string, why: 'nobody' | 'check' = 'nobody'): Promise<'notify' | 'comment'> {
     const users: { accountId: string }[] = [];
     const groupIds: string[] = [];
     let reporter = false;
@@ -308,7 +317,9 @@ export class JiraGateway {
     }
 
     const text = audience.kind === 'project-admins'
-      ? `${fromName} can't find anyone who can "${moveName}" ${issueKey}. Unlatch checked the workflow rule: the roles or groups allowed to make this move have no members in this project. The Unlatch project page lists every move like this.`
+      ? why === 'nobody'
+        ? `${fromName} can't find anyone who can "${moveName}" ${issueKey}. Unlatch checked the workflow rule: the roles or groups allowed to make this move have no members in this project. The Unlatch project page lists every move like this.`
+        : `${fromName} is stuck on "${moveName}" for ${issueKey}, and Unlatch can't settle it from the rules alone (another app's rule, or Jira and the rules disagree). Could you take a look?`
       : `${fromName} needs someone in ${audience.name} to "${moveName}" ${issueKey}. You can make that move; they can't.`;
     if (users.length || groupIds.length || reporter || assignee) {
       const n = await this.jira.asUser(p`/rest/api/3/issue/${issueKey}/notify`, {
@@ -319,7 +330,7 @@ export class JiraGateway {
     }
     must(await this.jira.asUser(p`/rest/api/3/issue/${issueKey}/comment`, {
       method: 'POST',
-      body: { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: audience.kind === 'project-admins' ? `Nobody in this project can "${moveName}" right now: the roles or groups allowed to make it have no members. A project admin needs to look at it. (Sent from Unlatch.)` : `Waiting on ${audience.name} to "${moveName}". (Sent from Unlatch.)` }] }] } },
+      body: { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: audience.kind === 'project-admins' ? (why === 'nobody' ? `Nobody in this project can "${moveName}" right now: the roles or groups allowed to make it have no members. A project admin needs to look at it. (Sent from Unlatch.)` : `Stuck on "${moveName}": Unlatch can't settle it from the rules alone. Could a project admin take a look? (Sent from Unlatch.)`) : `Waiting on ${audience.name} to "${moveName}". (Sent from Unlatch.)` }] }] } },
     }));
     return 'comment';
   }

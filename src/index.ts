@@ -101,11 +101,14 @@ resolver.define('doTransition', safe(async ({ payload }) => {
 resolver.define('askAudience', safe(async ({ payload, context }) => {
   const key = issueKey(payload?.issueKey);
   const g = gw();
-  const a = payload?.audience ?? {};
+  const a = { ...(payload?.audience ?? {}) };
+  // Older UI builds sent "ask your admin" as the project-admin permission.
+  if (a.kind === 'permission' && a.id === 'ADMINISTER_PROJECTS') Object.assign(a, { kind: 'project-admins', id: 'project-admins', name: 'a project admin' });
   const allowed = ['role', 'group', 'user', 'assignee', 'reporter', 'project-admins'];
   if (!allowed.includes(a.kind)) throw new JiraError(400, 'Unlatch can only ask a role, a group or a named person.', 'BAD_AUDIENCE');
   const name = await g.displayName(context.accountId);
-  const via = await g.ask(key, String(payload?.moveName ?? 'this move'), { kind: a.kind, id: String(a.id ?? ''), name: String(a.name ?? 'the right people') }, name);
+  const why = payload?.why === 'check' ? 'check' : 'nobody';
+  const via = await g.ask(key, String(payload?.moveName ?? 'this move'), { kind: a.kind, id: String(a.id ?? ''), name: String(a.name ?? 'the right people') }, name, why);
   return { ok: true, via };
 }));
 
@@ -113,8 +116,8 @@ resolver.define('getAudit', safe(async ({ payload }) => {
   const projectKey = projectKeyOf(payload?.projectKey);
   const g = gw();
   if (!(await g.isProjectAdmin(projectKey))) throw new JiraError(403, 'The audit is for project admins.', 'NOT_ADMIN');
-  const { audit, unknownRuleKeys } = await g.audit(projectKey);
-  return { ok: true, audit, unknownRuleKeys };
+  const { audit, unknownRuleKeys, unknownRules } = await g.audit(projectKey);
+  return { ok: true, audit, unknownRuleKeys, unknownRules };
 }));
 
 resolver.define('searchUsers', safe(async ({ payload }) => {
@@ -142,6 +145,7 @@ function practiceView(rec?: PracticeRecord) {
     projectKey: rec.projectKey || undefined,
     projectName: rec.projectName,
     issueCount: rec.issueKeys.length,
+    createdAt: rec.createdAt,
     url: rec.projectKey ? `/jira/core/projects/${rec.projectKey}/board` : undefined,
     nextStep: !rec.workflowSchemeId ? 'setup' : !rec.projectId ? 'project' : !rec.ready ? 'items' : undefined,
   };

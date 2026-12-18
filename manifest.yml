@@ -1,6 +1,6 @@
 modules:
   jira:issueContext:
-    - key: unlatch-issue-context
+    - key: unlatch-panel
       title: Unlatch
       label: Moves you can make
       icon: resource:main;logo.svg

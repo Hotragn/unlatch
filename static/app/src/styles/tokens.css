@@ -1,0 +1,203 @@
+/*
+  Unlatch design tokens.
+
+  Everything in the app comes from the Atlassian Design System (ADS) through
+  var(--ds-*), so the panel reads as part of Jira in light and dark. Unlatch
+  owns two things only: the four door-state accents in the door strip, and the
+  brand mark colours.
+
+  - Call view.theme.enable() from @forge/bridge before first paint.
+  - Read the mode only from html[data-color-mode]. Never use data-theme.
+  - Fallback values are @atlaskit/tokens 20.17.0 for the matching mode. They
+    apply only if the host theme fails to load.
+  - Every pair below is measured in contrast.md (run contrast-check.mjs).
+
+  Rules that keep the measured pairs true:
+  - Use the --ul-*-tint backgrounds only behind a door row's header line
+    (title and state line). Expanded row bodies sit on --ul-surface.
+  - Do not put --ul-text-subtlest or --ul-link on a tint. Use
+    --ul-text-subtle there.
+  - On a hovered selected item (See as list, nav), switch the label from
+    --ul-text-selected to --ul-text: ADS text-selected on
+    background-selected-hovered is 3.92:1 in light.
+  - A door's state is always shape + words + colour, never colour alone.
+*/
+
+:root,
+html[data-color-mode="light"] {
+  /* ---- ADS aliases (light fallbacks) ---- */
+  --ul-surface: var(--ds-surface, #FFFFFF);
+  --ul-surface-sunken: var(--ds-surface-sunken, #F8F8F8);
+  --ul-surface-raised: var(--ds-surface-raised, #FFFFFF);
+  --ul-surface-overlay: var(--ds-surface-overlay, #FFFFFF);
+  --ul-hover: var(--ds-background-neutral-subtle-hovered, #0515240F);
+  --ul-pressed: var(--ds-background-neutral-subtle-pressed, #0B120E24);
+  --ul-neutral: var(--ds-background-neutral, #0515240F);
+  --ul-selected: var(--ds-background-selected, #E9F2FE);
+  --ul-selected-hovered: var(--ds-background-selected-hovered, #CFE1FD);
+
+  --ul-text: var(--ds-text, #292A2E);
+  --ul-text-subtle: var(--ds-text-subtle, #505258);
+  --ul-text-subtlest: var(--ds-text-subtlest, #6B6E76);
+  --ul-text-selected: var(--ds-text-selected, #1868DB);
+  --ul-text-inverse: var(--ds-text-inverse, #FFFFFF);
+  --ul-link: var(--ds-link, #1868DB);
+  --ul-icon: var(--ds-icon, #292A2E);
+  --ul-icon-subtle: var(--ds-icon-subtle, #505258);
+
+  --ul-border: var(--ds-border, #0B120E24);
+  --ul-border-bold: var(--ds-border-bold, #7D818A);
+  --ul-border-input: var(--ds-border-input, #8C8F97);
+  --ul-focus: var(--ds-border-focused, #4688EC);
+  --ul-input: var(--ds-background-input, #FFFFFF);
+  --ul-input-hovered: var(--ds-background-input-hovered, #F8F8F8);
+
+  --ul-brand-bold: var(--ds-background-brand-bold, #1868DB);
+  --ul-brand-bold-hovered: var(--ds-background-brand-bold-hovered, #1558BC);
+
+  --ul-danger: var(--ds-background-danger, #FFECEB);
+  --ul-text-danger: var(--ds-text-danger, #AE2E24);
+  --ul-warning: var(--ds-background-warning, #FFF5DB);
+  --ul-text-warning: var(--ds-text-warning, #9E4C00);
+  --ul-information: var(--ds-background-information, #E9F2FE);
+  --ul-text-information: var(--ds-text-information, #1558BC);
+  --ul-success: var(--ds-background-success, #EFFFD6);
+  --ul-text-success: var(--ds-text-success, #4C6B1F);
+  --ul-text-accent-gray: var(--ds-text-accent-gray, #505258);
+  --ul-skeleton: var(--ds-skeleton, #0515240F);
+
+  /* Disabled text. ADS text-disabled is about 2:1 (fine under WCAG for
+     disabled controls), but we never use it to carry meaning. Where a row is
+     inert (another move is in flight) we use subtlest plus aria-disabled and
+     a "Waiting for the other move" line, so the text still meets 4.5:1. */
+  --ul-text-inert: var(--ds-text-subtlest, #6B6E76);
+
+  /* ---- Unlatch-owned: door states (light) ----
+     Picked by hand: a verdigris green, a fired-clay red, an ochre and a
+     slate. They sit next to ADS semantic colours without copying them, so
+     the strip reads as ours and is not mistaken for a Jira status. */
+  --ul-available: #136652;       /* open door        */
+  --ul-available-tint: #E4F2EC;
+  --ul-hidden: #9C3F25;          /* closed, barred   */
+  --ul-hidden-tint: #FBECE6;
+  --ul-submit: #7F5300;          /* closed, form slot: checked when you submit */
+  --ul-submit-tint: #FAF0DA;
+  --ul-unknown: #576072;         /* dashed frame, ?  */
+  --ul-unknown-tint: #EDEFF3;
+
+  /* ---- Unlatch-owned: brand mark ---- */
+  --ul-brand-pine: #1E4D43;
+  --ul-brand-brass: #E2AE48;
+  --ul-brand-cream: #F6F0E2;
+  --ul-brand-tile: var(--ul-brand-pine);   /* logo.svg */
+}
+
+html[data-color-mode="dark"] {
+  /* ---- ADS aliases (dark fallbacks) ---- */
+  --ul-surface: var(--ds-surface, #1F1F21);
+  --ul-surface-sunken: var(--ds-surface-sunken, #18191A);
+  --ul-surface-raised: var(--ds-surface-raised, #242528);
+  --ul-surface-overlay: var(--ds-surface-overlay, #2B2C2F);
+  --ul-hover: var(--ds-background-neutral-subtle-hovered, #CECED912);
+  --ul-pressed: var(--ds-background-neutral-subtle-pressed, #E3E4F21F);
+  --ul-neutral: var(--ds-background-neutral, #CECED912);
+  --ul-selected: var(--ds-background-selected, #1C2B42);
+  --ul-selected-hovered: var(--ds-background-selected-hovered, #123263);
+
+  --ul-text: var(--ds-text, #CECFD2);
+  --ul-text-subtle: var(--ds-text-subtle, #A9ABAF);
+  --ul-text-subtlest: var(--ds-text-subtlest, #96999E);
+  --ul-text-selected: var(--ds-text-selected, #669DF1);
+  --ul-text-inverse: var(--ds-text-inverse, #1F1F21);
+  --ul-link: var(--ds-link, #669DF1);
+  --ul-icon: var(--ds-icon, #CECFD2);
+  --ul-icon-subtle: var(--ds-icon-subtle, #A9ABAF);
+
+  --ul-border: var(--ds-border, #E3E4F21F);
+  --ul-border-bold: var(--ds-border-bold, #7E8188);
+  --ul-border-input: var(--ds-border-input, #7E8188);
+  --ul-focus: var(--ds-border-focused, #8FB8F6);
+  --ul-input: var(--ds-background-input, #242528);
+  --ul-input-hovered: var(--ds-background-input-hovered, #2B2C2F);
+
+  --ul-brand-bold: var(--ds-background-brand-bold, #669DF1);
+  --ul-brand-bold-hovered: var(--ds-background-brand-bold-hovered, #8FB8F6);
+
+  --ul-danger: var(--ds-background-danger, #42221F);
+  --ul-text-danger: var(--ds-text-danger, #FD9891);
+  --ul-warning: var(--ds-background-warning, #3A2C1F);
+  --ul-text-warning: var(--ds-text-warning, #FBC828);
+  --ul-information: var(--ds-background-information, #1C2B42);
+  --ul-text-information: var(--ds-text-information, #8FB8F6);
+  --ul-success: var(--ds-background-success, #28311B);
+  --ul-text-success: var(--ds-text-success, #B3DF72);
+  --ul-text-accent-gray: var(--ds-text-accent-gray, #A9ABAF);
+  --ul-skeleton: var(--ds-skeleton, #CECED912);
+
+  --ul-text-inert: var(--ds-text-subtlest, #96999E);
+
+  /* ---- Unlatch-owned: door states (dark) ---- */
+  --ul-available: #6FCFAF;
+  --ul-available-tint: #17302A;
+  --ul-hidden: #F0A487;
+  --ul-hidden-tint: #3A2520;
+  --ul-submit: #E6B455;
+  --ul-submit-tint: #342A16;
+  --ul-unknown: #A8B0C0;
+  --ul-unknown-tint: #2A2C33;
+
+  /* ---- Unlatch-owned: brand mark (dark surfaces use logo-dark.svg) ---- */
+  --ul-brand-pine: #1E4D43;
+  --ul-brand-brass: #94600F;
+  --ul-brand-cream: #EFE6D2;
+  --ul-brand-tile: var(--ul-brand-cream);
+}
+
+/* ---- Mode-independent: type, space, shape, motion (all ADS) ---- */
+:root {
+  --ul-font-body: var(--ds-font-body, normal 400 0.875rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-body-small: var(--ds-font-body-small, normal 400 0.75rem/1rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-xxsmall: var(--ds-font-heading-xxsmall, normal 653 0.75rem/1rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-xsmall: var(--ds-font-heading-xsmall, normal 653 0.875rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-small: var(--ds-font-heading-small, normal 653 1rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-heading-medium: var(--ds-font-heading-medium, normal 653 1.25rem/1.5rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-metric-medium: var(--ds-font-metric-medium, normal 653 1.5rem/1.75rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-metric-small: var(--ds-font-metric-small, normal 653 1rem/1.25rem "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --ul-font-code: var(--ds-font-code, normal 400 0.875em/1 "Atlassian Mono", ui-monospace, Menlo, "Segoe UI Mono", "Ubuntu Mono", monospace);
+  --ul-weight-medium: var(--ds-font-weight-medium, 500);
+  --ul-weight-semibold: var(--ds-font-weight-semibold, 600);
+
+  --ul-space-025: var(--ds-space-025, 0.125rem);
+  --ul-space-050: var(--ds-space-050, 0.25rem);
+  --ul-space-075: var(--ds-space-075, 0.375rem);
+  --ul-space-100: var(--ds-space-100, 0.5rem);
+  --ul-space-150: var(--ds-space-150, 0.75rem);
+  --ul-space-200: var(--ds-space-200, 1rem);
+  --ul-space-250: var(--ds-space-250, 1.25rem);
+  --ul-space-300: var(--ds-space-300, 1.5rem);
+  --ul-space-400: var(--ds-space-400, 2rem);
+
+  --ul-radius-small: var(--ds-radius-small, 0.25rem);
+  --ul-radius-medium: var(--ds-radius-medium, 0.375rem);
+  --ul-radius-large: var(--ds-radius-large, 0.5rem);
+  --ul-border-width: var(--ds-border-width, 0.0625rem);
+
+  /* Motion: ADS durations and curves. Exits are faster than entrances. */
+  --ul-dur-hover: var(--ds-duration-short, 150ms);
+  --ul-dur-enter: var(--ds-duration-medium, 200ms);
+  --ul-dur-exit: var(--ds-duration-xshort, 100ms);
+  --ul-dur-door: var(--ds-duration-long, 250ms);   /* a door swinging open after a move */
+  --ul-ease-hover: var(--ds-easing-out-practical, cubic-bezier(0.4, 1, 0.6, 1));
+  --ul-ease-enter: var(--ds-easing-out-bold, cubic-bezier(0, 0.4, 0, 1));
+  --ul-ease-exit: var(--ds-easing-in-practical, cubic-bezier(0.6, 0, 0.8, 0.6));
+}
+
+/* Reduced motion: motion is off and changes are instant (ADS guidance). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ul-dur-hover: 0ms;
+    --ul-dur-enter: 0ms;
+    --ul-dur-exit: 0ms;
+    --ul-dur-door: 0ms;
+  }
+}
