@@ -15,7 +15,8 @@
     "check:manifest": "npm run build:ui && node scripts/check-manifest.cjs",
     "test:ui": "npm --prefix static/app test",
     "fetch:spec": "node scripts/fetch-jira-spec.mjs",
-    "test:contract": "npm run fetch:spec && vitest run"
+    "test:contract": "npm run fetch:spec && vitest run",
+    "practice:live": "tsx eval/practice-live.ts"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",

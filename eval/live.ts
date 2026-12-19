@@ -9,34 +9,14 @@
 // The token is read from the environment and never printed or written.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { JiraGateway, type Requester } from '../src/jira/gateway';
+import { JiraGateway } from '../src/jira/gateway';
+import { basicJira } from './jira-basic';
 
-const site = process.env.JIRA_SITE?.replace(/\/$/, '');
-const email = process.env.JIRA_EMAIL;
-const token = process.env.JIRA_API_TOKEN;
-if (!site || !email || !token) {
-  console.error('Set JIRA_SITE, JIRA_EMAIL and JIRA_API_TOKEN.');
-  process.exit(2);
-}
+const { site, call, jira } = basicJira();
 const args = process.argv.slice(2);
 const projects = (args[args.indexOf('--projects') + 1] ?? '').split(',').filter(Boolean);
 const max = Number(args[args.indexOf('--max') + 1]) || 200;
 if (!projects.length) { console.error('Pass --projects KEY1,KEY2'); process.exit(2); }
-
-const auth = 'Basic ' + Buffer.from(`${email}:${token}`).toString('base64');
-async function call(path: string, init?: { method?: string; body?: unknown }) {
-  const res = await fetch(site + path, {
-    method: init?.method ?? 'GET',
-    headers: { Authorization: auth, Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
-    body: init?.body ? JSON.stringify(init.body) : undefined,
-  });
-  const text = await res.text();
-  let body: unknown;
-  try { body = text ? JSON.parse(text) : undefined; } catch { body = { errorMessages: [text.slice(0, 200)] }; }
-  return { status: res.status, body: body as any };
-}
-// With basic auth there is one identity, so "as app" and "as user" are the same person.
-const jira: Requester = { asUser: call, asApp: call };
 
 (async () => {
   const me = (await call('/rest/api/3/myself')).body;

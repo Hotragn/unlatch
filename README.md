@@ -154,6 +154,7 @@ The reference model is a second, smaller implementation of the common rules. It 
   npm run typecheck        # backend types
   npm test                 # engine, mappers, gateway, practice, resolvers
   npm run test:contract    # the same, with every request checked against Jira's REST v3 spec (downloads it)
+  npm run practice:live -- build|status|remove   # the practice project on a real site, with an API token (see eval/practice-live.ts)
   npm run test:ui          # UI wording helpers
   npm run eval             # offline evaluation (rewrites eval/results/offline.json)
   npm run check:manifest   # builds the UI, then checks the Forge manifest schema; no login needed
