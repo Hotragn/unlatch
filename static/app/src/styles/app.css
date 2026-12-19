@@ -99,6 +99,7 @@ button { font: inherit; }
 .move.is-inert .move-name, .move.is-inert .move-state, .move.is-inert .move-state .lead, .move.is-inert .move-to { color: var(--ul-text-inert); font-weight: 400; }
 .move.is-inert .door-sm { color: var(--ul-text-inert); }
 .move.is-inert .why-btn { visibility: hidden; }
+.open-note { margin: var(--ul-space-150) var(--ul-space-100) 0; font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
 .inert-note { margin: var(--ul-space-050) var(--ul-space-100) 0; font: var(--ul-font-body-small); color: var(--ul-text-subtlest); }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -144,6 +145,8 @@ button { font: inherit; }
 .inline-msg.is-error .ic { color: var(--ul-text-danger); }
 .inline-msg.is-done { background: var(--ul-available-tint); --door-knock: var(--ul-available-tint); }
 .inline-msg.is-done .ic { color: var(--ul-available); }
+.inline-msg.is-info { background: var(--ul-surface-sunken); --door-knock: var(--ul-surface-sunken); }
+.inline-msg.is-info .ic { color: var(--ul-text-subtle); }
 
 .panel-foot { display: flex; gap: var(--ul-space-100); align-items: center; flex-wrap: wrap; margin: var(--ul-space-150) var(--ul-space-100) 0; font: var(--ul-font-body-small); color: var(--ul-text-subtlest); }
 .link-btn { border: 0; background: none; padding: 0; font: var(--ul-font-body-small); color: var(--ul-link); cursor: pointer; border-radius: 2px; }

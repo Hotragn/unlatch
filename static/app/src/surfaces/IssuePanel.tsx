@@ -202,6 +202,19 @@ export function IssuePanel({ api, host, issueKey }: Props) {
           />
         ))}
       </ul>
+      {!running && verdict.moves.every((m) => m.state === 'available') && (
+        <p className="open-note">
+          {verdict.moves.some((m) => m.reasons.length > 0)
+            ? 'Every rule on these moves lets you through.'
+            : 'No rule on this workflow limits who can make these moves. Anyone who can move items in this project can make them.'}
+          {isAdmin && !/^UNLP[0-9RX]?-/.test(verdict.issueKey) && (
+            <>
+              {' '}To see a blocked move explained,{' '}
+              <button type="button" className="link-btn" onClick={openPractice}>open the practice project</button>.
+            </>
+          )}
+        </p>
+      )}
       {running && <p className="inert-note">Other moves wait until this one finishes.</p>}
       {!running && <Footer computedAt={verdict.computedAt} refreshing={refreshing} onRefresh={() => { setSuccess(null); load('refresh'); }} />}
     </div>

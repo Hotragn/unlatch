@@ -226,6 +226,9 @@ describe('every other system rule', () => {
 
   it('permission and parent validators, approvals, forms', () => {
     expect(rule({ ruleKey: 'system:check-permission-validator', parameters: { permissionKey: 'ADMINISTER_PROJECTS' } }).passed).toBe(false);
+    // A permission Jira didn't answer for (an app's key) is "can't check", not "you don't have it".
+    expect(rule({ ruleKey: 'system:check-permission-validator', parameters: { permissionKey: 'APP_KEY' } }).passed).toBe(null);
+    expect(rule({ ruleKey: 'system:restrict-issue-transition', parameters: { permissionKeys: 'APP_KEY' } }).passed).toBe(null);
     const parent = { key: 'PUR-10', statusId: S.review, statusName: 'In review' };
     expect(rule({ ruleKey: 'system:parent-or-child-blocking-validator', parameters: { blocker: 'PARENT', statusIds: S.approved } }, S.awaiting, priya, { parent }).sentence).toBe("The parent PUR-10 has to be in Approved first. It's in In review.");
     expect(rule({ ruleKey: 'system:jsd-approvals-block-until-approved', parameters: {} }).passed).toBe(null);
@@ -252,6 +255,16 @@ describe('audit', () => {
 
     const soloDir = { ...dir, roles: { ...dir.roles, [ROLE.approvers]: { id: ROLE.approvers, name: 'Finance approvers', members: [PEOPLE.dana] } } };
     expect(auditProject({ projectKey: 'PUR', workflows: [wf], directory: soloDir, now }).doors.find((d) => d.name === 'Approve')?.problem).toBe('separation-solo');
+  });
+  it('flags a required field missing from the screen only when an open item behind the move has it empty', () => {
+    const t = wf.transitions.find((x) => x.name === 'Send to supplier')!;
+    const fieldId = String(t.validators!.find((v) => v.parameters?.ruleType === 'fieldRequired')!.parameters!.fieldsRequired).split(',')[0];
+    const from = t.fromStatusIds[0];
+    const base = { projectKey: 'PUR', workflows: [wf], directory: dir, issuesInStatus: { [from]: ['PUR-1', 'PUR-2'] }, now };
+    const filled = auditProject({ ...base, issueFields: { 'PUR-1': { [fieldId]: 'x' }, 'PUR-2': { [fieldId]: 'y' } } });
+    expect(filled.doors.find((d) => d.name === 'Send to supplier')).toBeUndefined();
+    const oneEmpty = auditProject({ ...base, issueFields: { 'PUR-1': { [fieldId]: 'x' }, 'PUR-2': {} } });
+    expect(oneEmpty.doors.find((d) => d.name === 'Send to supplier')?.stuckIssueKeys).toEqual(['PUR-2']);
   });
   it('does not flag Mark delivered while people can still Close', () => {
     const r = auditProject({ projectKey: 'PUR', workflows: [wf], directory: dir, now });

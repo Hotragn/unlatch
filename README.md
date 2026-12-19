@@ -17,18 +17,18 @@ In Jira, a move you can't make usually just isn't there. The Approve button is m
 
 Two requests are still open. [JRACLOUD-99812](https://jira.atlassian.com/browse/JRACLOUD-99812) (October 2026) asks to keep role-restricted moves visible to everyone. [ROVO-419](https://jira.atlassian.com/browse/ROVO-419) reports that Rovo can't move a work item when the move has a field validator.
 
-Business teams feel this most, because their workflows are approval chains: purchase requests, contracts, hiring, content sign-off. Atlassian's State of Teams 2025 says teams "waste 25% of their time just searching for answers". "Why can't I approve this?" is one of those answers.
+Business teams feel this most, because their workflows are approval chains: purchase requests, contracts, hiring, content sign-off. Picture a purchase request that needs approving before a supplier's quote runs out. The requester sees no Approve button and doesn't know who to chase. The approver can't see it either, because they moved it to Awaiting approval themselves and separation of duties now blocks them. Nobody is told. The request waits until someone opens the workflow editor. Atlassian's [State of Teams 2025](https://www.atlassian.com/blog/state-of-teams-2025) says "leaders and teams waste 25% of their time just searching for answers". "Why can't I approve this?" is one of those answers.
 
 ## What it does
 
 **For the person who is stuck**, in a panel on every work item:
 - A door strip shows the current status and every move out of it. Each door shows its state by shape, word and colour: open, fixable by you, ask someone, or can't check.
-- One sentence per move, written to you. For example: "Only the Finance approvers role can make this move.", "You moved this item from In review to Awaiting approval, so someone else has to make this move.", "2 sub-tasks aren't in Closed yet."
+- One sentence per move, written to you. For example: "Only the Finance approvers role can make this move.", "You moved this item from In review to Awaiting approval, so someone else has to make this move.", "2 sub-tasks aren't in Done yet.", "Only the reporter or people with the Administer projects permission can make this move."
 - The fix, in place:
   - Fill the required field and make the move in one step.
   - Open the blocking sub-tasks.
-  - Ask the role. Jira sends the notification to the role's members, and you never see who they are.
-- An honest label on every answer:
+  - Ask the role. Jira sends the notification to the role's members, and you never see who they are. If Jira can't send email, Unlatch posts a comment that @mentions them instead.
+- A label on every answer that says where it came from:
 
 | Label | When |
 |---|---|
@@ -44,11 +44,11 @@ If nobody can make a move at all, for example because the only role allowed has 
   - a role or group with no members,
   - a separation-of-duties rule when only one person holds the role,
   - a status whose only exit is automation,
-  - a required field that isn't on the move's screen.
+  - a required field that isn't on the move's screen, when an open item behind the move has that field empty.
 - **See as.** Shows any person's view of an item, labelled "Computed from your rules".
-- **Practice project.** One click creates a small purchase-request process with real Jira rules, so you can try Unlatch on a site whose workflows have no rules yet. Removal deletes exactly what it created.
+- **Practice project.** For Jira admins. One click creates "Purchase requests (practice)": a workflow with a Finance approvers role, separation of duties, a sub-task rule, a required due date, an empty Legal reviewers role, and 7 sample items. You can then try Unlatch on a site whose own workflows have no rules. Unlatch adds up to two other people on your site to the Finance approvers role, so the approval has someone to ask. Removal deletes exactly what it created.
 
-**For Rovo**: an Unlatch agent, a `explain-blockers` GET action and a skill. Ask "Why can't I approve PUR-12?" in Rovo chat and the agent answers from the same engine, with the same labels. It never names role members, because the action never returns them.
+**For Rovo**: an Unlatch agent, an `explain-blockers` GET action and a skill. Ask "Why can't I approve UNLP-1?" in Rovo chat and the agent answers from the same engine, with the same labels. It never names role members, because the action never returns them.
 
 | Project page: audit and See as | Panel in dark mode, filling two fields |
 |---|---|
@@ -112,7 +112,7 @@ By default Unlatch names roles and groups, never their members. That is one step
 
 These are measured numbers. `npm run eval` reproduces the offline ones.
 
-**Offline**: 5,000 generated workflows, items and people (seed 7), covering 10,094 moves and 23,339 sentences.
+**Offline**: 5,000 generated workflows, items and people (seed 7), covering 10,094 moves and 23,193 sentences. The results are in [eval/results/offline.json](eval/results/offline.json).
 
 | Check | Result |
 |---|---|
@@ -120,21 +120,22 @@ These are measured numbers. `npm run eval` reproduces the offline ones.
 | Member names in output with names off | 0 |
 | Raw ids (custom field ids, account ids, status ids) in sentences | 0 |
 | Agreement with a separately written reference model (hidden vs not hidden) | 8,484 of 8,484 moves (100%) |
-| Largest Rovo action answer | 2,659 bytes (limit 20 KB) |
-| Engine time per item, p50 / p95 | 0.012 ms / 0.045 ms |
+| Largest Rovo action answer | 2,838 bytes (our own budget is 20 KB) |
+| Engine time per item, p50 / p95 | 0.020 ms / 0.074 ms (Node 24, one run; varies by machine) |
 
 The reference model is a second, smaller implementation of the common rules. It catches logic slips, and it found one: an empty number field compared with "not equal" was treated as failing. I fixed it in the engine. Both models were written for this project, so this is a consistency check, not ground truth. The engine also follows Jira where Jira's behaviour surprises people. For example, the sub-task rule lets a move through when there are no sub-tasks at all; Atlassian confirmed this as "Not a bug" in [JRACLOUD-100341](https://jira.atlassian.com/browse/JRACLOUD-100341), and a test pins it.
 
 **Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
 
-**Tests**: 52 unit and integration tests (`npm test`):
+**Tests**: 65 backend tests (`npm test`) and 25 UI tests (`npm run test:ui`):
 - every system rule,
 - the ALL and ANY logic,
 - the oracle merge,
 - the audit,
 - the REST mappers, checked against payloads in the documented shapes,
 - the gateway against a fake Jira: verified, See as and unavailable-oracle paths, ask with notify and the comment fallback,
-- the practice project's create and remove steps,
+- the practice project: its workflow (built by the same code that sends it to Jira), its create and remove steps, and retries after a half-finished build,
+- the panel's wording helpers, including See as,
 - the resolvers through the real Forge handler: key validation, admin-only actions, error messages, and the Rovo action's identity fallback.
 
 ## Try it
@@ -143,12 +144,14 @@ The reference model is a second, smaller implementation of the common rules. It 
 - **Run locally:**
   ```
   npm ci && npm --prefix static/app ci
-  npm test                 # engine, mappers, gateway, practice
-  npm run eval             # offline evaluation
-  npm run check:manifest   # Forge manifest schema check, no login needed
+  npm run typecheck        # backend types
+  npm test                 # engine, mappers, gateway, practice, resolvers
+  npm run test:ui          # UI wording helpers
+  npm run eval             # offline evaluation (rewrites eval/results/offline.json)
+  npm run check:manifest   # builds the UI, then checks the Forge manifest schema; no login needed
   npm --prefix static/app run dev   # UI preview on sample data
   ```
-  The UI preview runs the real engine on the purchase-request sample in your browser. It is marked "Preview with sample data" and is not a Jira site.
+  The UI preview runs the real engine in your browser, on the same workflow and items the practice project creates. It is marked "Preview with sample data" and is not a Jira site.
 - **Deploy your own:** `forge register`, `npm run build:ui`, `forge deploy`, `forge install`.
 
 ## Project layout
@@ -158,7 +161,8 @@ manifest.yml            Forge modules: issue context panel, project page, admin 
 src/engine/             rule engine, evaluation, audit, Rovo answer (pure)
 src/jira/               REST mappers, gateway, practice project
 src/index.ts            resolvers and the Rovo action handler
-src/fixtures/           the purchase-request sample used by tests, eval and preview
+src/fixtures/           practice.ts: the practice project as sample data (preview, screenshots, tests)
+                        purchase.ts: a larger sample with custom fields (engine tests)
 static/app/             Custom UI (React, Atlassian Design System tokens)
 skills/explain-blockers Rovo skill
 resource/agent/         agent prompt
@@ -172,7 +176,9 @@ design/                 logo, tokens, contrast measurements, screen specs
 - See as is computed from the rules. Jira's transitions check only answers for the person asking, so See as can't be verified the same way.
 - Reading workflows needs the `manage:jira-configuration` scope, so a Jira admin installs the app.
 - Status history comes from the item's changelog. Very long histories are read up to what the issue endpoint returns.
+- The audit reads up to 500 open items per project. Above that it shows the count with a "+".
+- Rules that use a permission Jira doesn't know (an app's own permission) are labelled "can't check".
 - Atlassian requires `app.rovo` metadata for skill apps from 2027-01-05. The block is ready in manifest.yml but commented out, because Forge CLI 16.2.0 doesn't accept it yet.
 
 ## License
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The `@forge/*` packages it depends on are Atlassian's, under the Atlassian Developer Terms.

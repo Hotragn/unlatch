@@ -12,7 +12,7 @@
     "eval:live": "tsx eval/live.ts",
     "build:ui": "npm --prefix static/app run build",
     "lint": "forge lint",
-    "check:manifest": "node scripts/check-manifest.cjs",
+    "check:manifest": "npm run build:ui && node scripts/check-manifest.cjs",
     "test:ui": "npm --prefix static/app test"
   },
   "dependencies": {

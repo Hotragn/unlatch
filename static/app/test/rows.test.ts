@@ -182,3 +182,29 @@ describe('verified moves with a rule Unlatch can\'t read', () => {
     expect(text(stateLine(m))).toBe('Not available to you. Jira hides it, and a rule another app added is the likely reason.');
   });
 });
+
+describe('speakAs (See as)', () => {
+  it('names the person instead of "you"', async () => {
+    const { speakAs } = await import('../src/lib/rows');
+    expect(speakAs("You can make this move because you're in the Finance approvers role.", 'Dana')).toBe('Dana can make this move because Dana is in the Finance approvers role.');
+    expect(speakAs('Not available to you.', 'Dana')).toBe('Not available to Dana.');
+    expect(speakAs("You don't have the Administer projects permission.", 'Sam')).toBe('Sam doesn’t have the Administer projects permission.');
+    expect(speakAs('Checked when you submit.', 'Sam')).toBe('Checked when Sam submits.');
+    expect(speakAs('Your admin\'s message: "Add the date."', 'Sam')).toBe('The admin\'s message: "Add the date."');
+    expect(speakAs('Not available to you.')).toBe('Not available to you.');
+  });
+});
+
+describe('sub-task block with a required field behind it (practice UNLP-2)', () => {
+  it('leads with the sub-tasks and names the field still needed', async () => {
+    const { stateLine, subtaskHelper } = await import('../src/lib/rows');
+    const P = await import('@fixtures/practice');
+    const issue = P.practiceItems()['UNLP-2'];
+    const v = evaluateIssue({ workflow: P.workflowFor(issue), issue, viewer: P.practiceViewer(P.PEOPLE.priya, [P.ROLE.members]), directory: P.practiceDirectory });
+    const m = v.moves.find((x) => x.name === 'Send for approval')!;
+    const line = stateLine(m);
+    expect(line.lead).toBe('Blocked by 2 open sub-tasks.');
+    expect(line.body.map((s) => s.t).join('')).toBe('Then it needs Due date.');
+    expect(subtaskHelper(2, ['Due date'])).toBe('Finish both, then fill in Due date when you make the move.');
+  });
+});

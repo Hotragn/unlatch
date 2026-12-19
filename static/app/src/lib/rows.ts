@@ -197,9 +197,15 @@ export function stateLine(m: MoveVerdict): StateLine {
     default: {
       const fails = failing(m);
       const items = blockingItems(m);
-      if (items.length && fails.every(isSubtaskBlock)) {
+      // Validators don't hide a move, so the sub-task rule alone decides the lead here.
+      const condFails = fails.filter((r) => r.kind !== 'validator');
+      if (items.length && condFails.length && condFails.every(isSubtaskBlock)) {
         const n = items.length;
-        return { lead: `Blocked by ${n} open sub-task${n === 1 ? '' : 's'}.`, body: [] };
+        const also = [...new Set(fieldFixes(m).map((f) => f.fieldName))];
+        return {
+          lead: `Blocked by ${n} open sub-task${n === 1 ? '' : 's'}.`,
+          body: also.length ? [{ t: 'Then it needs ' }, ...joinBold(also), { t: '.' }] : [],
+        };
       }
       const first = fails[0];
       if (!first) {
@@ -223,20 +229,50 @@ export function stateLine(m: MoveVerdict): StateLine {
 }
 
 /** Helper line under the sub-task list. */
-export function subtaskHelper(n: number): string {
-  if (n === 1) return 'Finish it and this move opens.';
-  if (n === 2) return 'Finish both and this move opens.';
-  return 'Finish them and this move opens.';
+export function subtaskHelper(n: number, alsoFields: string[] = []): string {
+  const which = n === 1 ? 'it' : n === 2 ? 'both' : 'them';
+  if (alsoFields.length) return `Finish ${which}, then fill in ${alsoFields.join(' and ')} when you make the move.`;
+  return `Finish ${which} and this move opens.`;
 }
 
-/** Caption under the strip: "You can make 1 of 5 moves." */
+/** Caption under the strip: "You can make 1 of 5 moves. 1 more opens once its fields are filled in." */
 export function captionText(v: IssueVerdict, who?: string): string {
   const total = v.moves.length;
   const open = v.moves.filter((m) => m.state === 'available').length;
+  // Moves whose only problem is a field the person can fill in or change right here.
+  const fixable = v.moves.filter((m) => m.state === 'checked-on-submit' && fieldFixes(m).length > 0).length;
   const subject = who ?? 'You';
-  if (total === 1) return open ? `${subject} can make this move.` : `${subject} can make 0 of 1 move.`;
+  if (total === 1) {
+    if (open) return `${subject} can make this move.`;
+    return fixable ? `${subject} can make this move once its fields are filled in.` : `${subject} can’t make this move right now.`;
+  }
   if (open === total) return total === 2 ? `${subject} can make both moves.` : `${subject} can make every move.`;
-  return `${subject} can make ${open} of ${total} moves.`;
+  const base = `${subject} can make ${open} of ${total} moves.`;
+  if (!fixable) return base;
+  return `${base} ${fixable} more ${fixable === 1 ? 'opens once its fields are' : 'open once their fields are'} filled in.`;
+}
+
+/**
+ * See as: the panel's sentences are written to "you". When an admin sees someone else's
+ * moves, the same sentences are rewritten to name that person ("Dana can make this move
+ * because Dana is in the Finance approvers role."). Without a name, text is unchanged.
+ */
+export function speakAs(text: string, name?: string): string {
+  if (!name || !text) return text;
+  const rules: [RegExp, string][] = [
+    [/\b[Yy]ou(?:'|’)re\b/g, `${name} is`],
+    [/\b[Yy]ou are\b/g, `${name} is`],
+    [/\b[Yy]ou have\b/g, `${name} has`],
+    [/\b[Yy]ou don(?:'|’)t\b/g, `${name} doesn’t`],
+    [/\b[Yy]ou submit\b/g, `${name} submits`],
+    [/\b[Yy]our rules\b/g, 'the rules'],
+    [/\b[Yy]our admin\b/g, 'the admin'],
+    [/\b[Yy]our\b/g, `${name}’s`],
+    [/\b[Yy]ou\b/g, name],
+  ];
+  // Keep a capital where the sentence started with "You" ("Your admin" becomes "The admin").
+  const cap = (m: string, to: string) => (/^[A-Z]/.test(m) ? to.charAt(0).toUpperCase() + to.slice(1) : to);
+  return rules.reduce((t, [re, to]) => t.replace(re, (m) => cap(m, to)), text);
 }
 
 /** "Save and get quotes": the move name in sentence case after "Save and". */

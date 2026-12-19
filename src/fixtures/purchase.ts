@@ -127,7 +127,7 @@ export function viewer(person: { accountId: string; displayName: string }, roleI
     displayName: person.displayName,
     roleIds,
     groupIds: [],
-    permissions: { TRANSITION_ISSUES: true, BROWSE_PROJECTS: true },
+    permissions: { TRANSITION_ISSUES: true, BROWSE_PROJECTS: true, ADMINISTER_PROJECTS: false },
     ...extra,
   };
 }

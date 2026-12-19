@@ -1,75 +1,33 @@
-// Local preview: the same UnlatchApi, answered by the REAL engine on the purchase-request
-// sample data, with changes kept in memory. Loaded only outside Jira (or with ?preview),
-// so none of this ships to the Forge path. Jira's own answer (the "oracle") is simulated
-// here from Jira's documented behaviour: conditions decide whether a move is listed,
-// validators run only on submit, and a rule from another app is decided by that app.
+// Local preview: the same UnlatchApi, answered by the REAL engine on the practice project
+// (the same workflows and items "Create practice project" makes in Jira), with changes
+// kept in memory. Loaded only outside Jira (or with ?preview), so none of this ships to
+// the Forge path. Jira's own answer (the "oracle") is simulated here from Jira's
+// documented behaviour: conditions decide whether a move is listed, and validators run
+// only on submit.
 
 import { evaluateIssue, MoveEvaluator } from '@engine/evaluate';
 import { auditProject } from '@engine/audit';
 import type { Audience, IssueSnapshot, OracleTransition, Viewer } from '@engine/types';
-import { F, GROUP, PEOPLE, ROLE, S, purchaseDirectory, purchaseWorkflow, viewer as makeViewer } from '@fixtures/purchase';
-import type { FieldValue, Host, PracticeInfo, Result, UnlatchApi } from '../api/types';
+import { PEOPLE, ROLE, practiceDirectory, practiceItems, practiceViewer as makeViewer, practiceWorkflow, subtaskWorkflow, workflowFor } from '@fixtures/practice';
+import type { Host, PracticeInfo, Result, UnlatchApi } from '../api/types';
 
 export type PreviewViewer = 'priya' | 'dana' | 'sam';
 export type PreviewScenario = 'live' | 'loading' | 'no-oracle' | 'disagrees' | 'error';
 
 export const VIEWERS: Record<PreviewViewer, { label: string; build: () => Viewer }> = {
   priya: { label: 'Priya Raman, requester', build: () => makeViewer(PEOPLE.priya, [ROLE.members]) },
-  dana: { label: 'Dana Okafor, Finance approver', build: () => makeViewer(PEOPLE.dana, [ROLE.approvers, ROLE.members], { groupIds: [GROUP.finance] }) },
-  sam: { label: 'Sam Ortiz, buyer', build: () => makeViewer(PEOPLE.sam, [ROLE.buyers, ROLE.members]) },
+  dana: { label: 'Dana Okafor, Finance approver', build: () => makeViewer(PEOPLE.dana, [ROLE.approvers, ROLE.members]) },
+  sam: { label: 'Sam Ortiz, team member', build: () => makeViewer(PEOPLE.sam, [ROLE.members]) },
 };
 
-const SUMMARY: Record<string, string> = {};
-
-function item(key: string, id: string, statusId: string, summary: string, extra: Partial<IssueSnapshot> = {}): IssueSnapshot {
-  SUMMARY[key] = summary;
-  return {
-    key, id, projectId: '10000', projectKey: 'PUR', issueTypeId: '10010', statusId,
-    reporterAccountId: PEOPLE.priya.accountId, reporterName: PEOPLE.priya.displayName,
-    assigneeAccountId: PEOPLE.sam.accountId, assigneeName: PEOPLE.sam.displayName,
-    fields: { summary, [F.amount]: 1840 },
-    children: [], statusHistory: [],
-    ...extra,
-  };
-}
-
-const status = (id: string) => purchaseDirectory.statuses[id];
-
 function seed(): Record<string, IssueSnapshot> {
-  const items = [
-    item('PUR-12', '10212', S.awaiting, 'Standing desks for the Leeds office', {
-      statusHistory: [
-        { fromStatusId: S.requested, toStatusId: S.review, authorAccountId: PEOPLE.marcus.accountId, at: '2026-12-15T10:02:00Z' },
-        { fromStatusId: S.review, toStatusId: S.awaiting, authorAccountId: PEOPLE.marcus.accountId, at: '2026-12-16T09:40:00Z' },
-      ],
-    }),
-    item('PUR-9', '10209', S.approved, 'Laptops for three new starters', {
-      fields: { summary: 'Laptops for three new starters', [F.amount]: 4200, [F.poNumber]: 'PO 7731' },
-      statusHistory: [
-        { fromStatusId: S.review, toStatusId: S.awaiting, authorAccountId: PEOPLE.marcus.accountId, at: '2026-12-10T09:00:00Z' },
-        { fromStatusId: S.awaiting, toStatusId: S.approved, authorAccountId: PEOPLE.dana.accountId, at: '2026-12-11T14:20:00Z' },
-      ],
-    }),
-    item('PUR-7', '10207', S.sent, 'Catering for the January offsite', {
-      fields: { summary: 'Catering for the January offsite', [F.amount]: 960, [F.costCentre]: { id: '3', value: 'OPS-310 Events' }, [F.poNumber]: 'PO-10442' },
-      children: [
-        { key: 'PUR-14', statusId: S.review, statusName: 'In review' },
-        { key: 'PUR-15', statusId: S.requested, statusName: 'Requested' },
-      ],
-    }),
-    item('PUR-16', '10216', S.review, 'Printer lease renewal', { fields: { summary: 'Printer lease renewal' } }),
-    item('PUR-3', '10203', S.closed, 'Monitor arms for the design team'),
-  ];
-  return Object.fromEntries(items.map((i) => [i.key, i]));
+  return practiceItems();
 }
 
-export const PREVIEW_ITEMS = ['PUR-12', 'PUR-9', 'PUR-7', 'PUR-16', 'PUR-3'] as const;
+export const PREVIEW_ITEMS = ['UNLP-1', 'UNLP-2', 'UNLP-3', 'UNLP-4', 'UNLP-5', 'UNLP-6', 'UNLP-7'] as const;
 
-const COST_CENTRES = [
-  { id: '1', value: 'FIN-204 Facilities' },
-  { id: '2', value: 'FIN-118 IT equipment' },
-  { id: '3', value: 'OPS-310 Events' },
-];
+const status = (id: string) => practiceDirectory.statuses[id];
+const directory = practiceDirectory;
 
 export class PreviewStore {
   issues = seed();
@@ -96,7 +54,8 @@ export class PreviewStore {
   }
 
   summary(key: string): string {
-    return SUMMARY[key] ?? '';
+    const v = this.issues[key]?.fields.summary;
+    return typeof v === 'string' ? v : '';
   }
 
   currentViewer(seeAsAccountId?: string): Viewer {
@@ -104,30 +63,33 @@ export class PreviewStore {
       const entry = (Object.keys(VIEWERS) as PreviewViewer[]).map((k) => VIEWERS[k].build()).find((v) => v.accountId === seeAsAccountId);
       if (entry) return { ...entry, seeAs: true };
       const person = Object.values(PEOPLE).find((p) => p.accountId === seeAsAccountId);
-      if (person) return { ...makeViewer(person, [ROLE.members]), seeAs: true };
+      if (person) {
+        // Roles come from the sample directory, as Jira would answer for that person.
+        const roleIds = Object.values(directory.roles).filter((r) => r.members?.some((m) => m.accountId === person.accountId)).map((r) => r.id);
+        return { ...makeViewer(person, roleIds), seeAs: true };
+      }
     }
     return VIEWERS[this.viewer].build();
   }
 
   /** Jira's answer for the calling user, simulated from the documented rules. */
   oracle(issue: IssueSnapshot, v: Viewer): OracleTransition[] {
-    const verdict = evaluateIssue({ workflow: purchaseWorkflow, issue, viewer: v, directory: purchaseDirectory });
-    return MoveEvaluator.outgoing(purchaseWorkflow, issue.statusId).map((t) => {
+    const workflow = workflowFor(issue);
+    const verdict = evaluateIssue({ workflow, issue, viewer: v, directory });
+    return MoveEvaluator.outgoing(workflow, issue.statusId).map((t) => {
       const m = verdict.moves.find((x) => x.transitionId === t.id);
-      // A condition from another app (the ledger-sync rule) is decided by that app: here, it says no.
-      const appRule = (t.conditions?.conditions ?? []).some((c) => !c.ruleKey.startsWith('system:'));
       let isAvailable = m ? m.state === 'available' || m.state === 'checked-on-submit' : false;
-      if (appRule) isAvailable = false;
       if (this.scenario === 'disagrees' && t.name === 'Withdraw') isAvailable = false;
       return { id: t.id, name: t.name, isAvailable, toStatusId: t.toStatusId };
     });
   }
 
   validatorError(issue: IssueSnapshot, transitionId: string): string | null {
-    const t = purchaseWorkflow.transitions.find((x) => x.id === transitionId);
+    const workflow = workflowFor(issue);
+    const t = workflow.transitions.find((x) => x.id === transitionId);
     if (!t) return null;
     const v = this.currentViewer();
-    const verdict = evaluateIssue({ workflow: purchaseWorkflow, issue, viewer: v, directory: purchaseDirectory });
+    const verdict = evaluateIssue({ workflow, issue, viewer: v, directory });
     const m = verdict.moves.find((x) => x.transitionId === transitionId);
     const bad = m?.reasons.find((r) => r.kind === 'validator' && r.passed === false);
     if (!bad) return null;
@@ -160,15 +122,14 @@ export const previewApi: UnlatchApi = {
     const v = store.currentViewer(seeAsAccountId);
     const oracle = v.seeAs ? undefined : store.scenario === 'no-oracle' ? null : store.oracle(issue, v);
     const verdict = evaluateIssue({
-      workflow: purchaseWorkflow, issue, viewer: v, directory: purchaseDirectory,
+      workflow: workflowFor(issue), issue, viewer: v, directory,
       settings: { showNames: store.showNames }, oracle,
     });
     return { ok: true, verdict, isAdmin: true };
   },
 
-  async getFieldOptions({ fieldId }) {
+  async getFieldOptions() {
     await wait(200);
-    if (fieldId === F.costCentre) return { ok: true, options: COST_CENTRES };
     return { ok: true, options: [] };
   },
 
@@ -176,7 +137,7 @@ export const previewApi: UnlatchApi = {
     await wait(store.delayMs);
     const issue = store.issues[issueKey];
     if (!issue) return fail('404', 'Item not found.');
-    issue.fields = { ...issue.fields, [fieldId]: expand(fieldId, value) };
+    issue.fields = { ...issue.fields, [fieldId]: value };
     store.emit();
     return { ok: true };
   },
@@ -190,24 +151,33 @@ export const previewApi: UnlatchApi = {
     if (!listed || !listed.isAvailable) return fail('400', 'You don’t have permission to make this transition, or it isn’t valid from the current status.');
     const err = store.validatorError(issue, transitionId);
     if (err) return fail('400', err);
-    const t = purchaseWorkflow.transitions.find((x) => x.id === transitionId)!;
+    const t = workflowFor(issue).transitions.find((x) => x.id === transitionId)!;
     issue.statusHistory = [...issue.statusHistory, { fromStatusId: issue.statusId, toStatusId: t.toStatusId, authorAccountId: v.accountId, at: new Date().toISOString() }];
     issue.statusId = t.toStatusId;
+    // A sub-task's move changes what its parent's sub-task rule sees, as in Jira.
+    if (issue.parent) {
+      const parent = store.issues[issue.parent.key];
+      if (parent) {
+        parent.children = parent.children.map((c) => (c.key === issue.key ? { ...c, statusId: t.toStatusId, statusName: status(t.toStatusId)?.name ?? c.statusName } : c));
+      }
+    }
     store.emit();
     return { ok: true };
   },
 
   async askAudience({ audience }: { audience: Audience }) {
     await wait(store.delayMs);
-    return { ok: true, via: audience.kind === 'group' ? 'comment' : 'notify' };
+    // Notify works on the preview site; a project-admin ask goes to the admin role.
+    return { ok: true, via: 'notify', mentioned: 0, sentTo: audience.kind === 'project-admins' ? 'admins' : undefined };
   },
 
   async getAudit({ projectKey }) {
     await wait(store.delayMs + 300);
     const issuesInStatus: Record<string, string[]> = {};
     for (const i of Object.values(store.issues)) (issuesInStatus[i.statusId] ??= []).push(i.key);
-    const audit = auditProject({ projectKey, workflows: [purchaseWorkflow], directory: purchaseDirectory, issuesInStatus });
-    const unknownRules = purchaseWorkflow.transitions.flatMap((t) =>
+    const workflows = [practiceWorkflow, subtaskWorkflow];
+    const audit = auditProject({ projectKey, workflows, directory, issuesInStatus });
+    const unknownRules = workflows.flatMap((w) => w.transitions).flatMap((t) =>
       [...(t.conditions?.conditions ?? []).map((c) => ({ c, kind: 'condition' as const })), ...(t.validators ?? []).map((c) => ({ c, kind: 'validator' as const }))]
         .filter(({ c }) => !c.ruleKey.startsWith('system:'))
         .map(({ c, kind }) => ({
@@ -222,6 +192,11 @@ export const previewApi: UnlatchApi = {
     const q = query.trim().toLowerCase();
     const users = Object.values(PEOPLE).filter((p) => !q || p.displayName.toLowerCase().includes(q)).map((p) => ({ accountId: p.accountId, displayName: p.displayName }));
     return { ok: true, users };
+  },
+
+  async getProjectAccess() {
+    await wait(200);
+    return { ok: true, isProjectAdmin: true, isJiraAdmin: true };
   },
 
   async getSettings() {
@@ -245,7 +220,7 @@ export const previewApi: UnlatchApi = {
       onStep?.(step);
       await wait(800);
     }
-    store.practice = { exists: true, ready: true, projectKey: 'PUR', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/browse/PUR', createdAt: new Date().toISOString() };
+    store.practice = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/jira/core/projects/UNLP/board', createdAt: new Date().toISOString() };
     return { ok: true, ...store.practice };
   },
 
@@ -255,13 +230,6 @@ export const previewApi: UnlatchApi = {
     return { ok: true, exists: false };
   },
 };
-
-function expand(fieldId: string, value: FieldValue): unknown {
-  if (fieldId === F.costCentre && value && typeof value === 'object' && !Array.isArray(value)) {
-    return COST_CENTRES.find((c) => c.id === value.id) ?? value;
-  }
-  return value;
-}
 
 /** Host for the preview: nothing opens; a note says what Jira would do. */
 export function previewHost(notify: (text: string) => void): Host {

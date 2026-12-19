@@ -137,6 +137,19 @@ describe('gateway.verdict end to end against a fake Jira', () => {
     expect(v.moves.find((m) => m.name === 'Approve')).toMatchObject({ state: 'available', confidence: 'computed' });
   });
 
+  it('asks again for built-in permissions when Jira rejects an unknown key', async () => {
+    const asked: string[] = [];
+    const jira = new FakeJira({});
+    (jira as any).routes['GET /rest/api/3/mypermissions'] = () => {
+      const q = decodeURIComponent(jira.calls.at(-1)!.path.split('permissions=')[1] ?? '');
+      asked.push(q);
+      return q.includes('APP_KEY') ? { status: 400, body: { errorMessages: ['Unknown permission'] } } : { status: 200, body: { permissions: { TRANSITION_ISSUES: { havePermission: true } } } };
+    };
+    const out = await new JiraGateway(jira).myPermissions('PUR-12', new Set(['TRANSITION_ISSUES', 'APP_KEY']));
+    expect(asked).toEqual(['TRANSITION_ISSUES,APP_KEY', 'TRANSITION_ISSUES']);
+    expect(out).toEqual({ TRANSITION_ISSUES: true });
+  });
+
   it('reports an unavailable oracle honestly', async () => {
     const jira = new FakeJira({ ...routes, 'GET /rest/api/3/issue/PUR-12/transitions': () => ({ status: 500, body: {} }) });
     const v = await new JiraGateway(jira).verdict({ issueKey: 'PUR-12', accountId: 'u-priya', settings: { showNames: false } });
@@ -146,13 +159,32 @@ describe('gateway.verdict end to end against a fake Jira', () => {
 
   it('asks a role through notify without sending members to the browser, and falls back to a comment', async () => {
     const jira = new FakeJira({ ...routes, 'POST /rest/api/3/issue/PUR-12/notify': () => ({ status: 204, body: undefined }) });
-    const via = await new JiraGateway(jira).ask('PUR-12', 'Approve', { kind: 'role', id: '10100', name: 'Finance approvers' }, 'Priya Raman');
-    expect(via).toBe('notify');
+    const res = await new JiraGateway(jira).ask('PUR-12', 'Approve', { kind: 'role', id: '10100', name: 'Finance approvers' }, { accountId: 'u-priya', name: 'Priya Raman' });
+    expect(res.via).toBe('notify');
     const n = jira.calls.find((c) => c.path.endsWith('/notify'))!;
     expect(n.body).toMatchObject({ to: { users: [{ accountId: 'u-dana' }], groupIds: ['g-fin'] } });
 
     const jira2 = new FakeJira({ ...routes, 'POST /rest/api/3/issue/PUR-12/notify': () => ({ status: 400, body: { errorMessages: ['Notifications are off'] } }), 'POST /rest/api/3/issue/PUR-12/comment': () => ({ status: 201, body: {} }) });
-    expect(await new JiraGateway(jira2).ask('PUR-12', 'Approve', { kind: 'role', id: '10100', name: 'Finance approvers' }, 'Priya Raman')).toBe('comment');
+    expect(await new JiraGateway(jira2).ask('PUR-12', 'Approve', { kind: 'role', id: '10100', name: 'Finance approvers' }, { accountId: 'u-priya', name: 'Priya Raman' })).toMatchObject({ via: 'comment', mentioned: 1 });
+    const comment = jira2.calls.find((c) => c.path.endsWith('/comment'))!.body as any;
+    expect(comment.body.content[0].content.filter((n: any) => n.type === 'mention').map((n: any) => n.attrs.id)).toEqual(['u-dana']);
+  });
+
+  it('leaves the caller out, and says so when nobody else can be asked', async () => {
+    const jira = new FakeJira({ ...routes, 'POST /rest/api/3/issue/PUR-12/notify': () => ({ status: 204, body: undefined }) });
+    await new JiraGateway(jira).ask('PUR-12', 'Approve', { kind: 'role', id: '10100', name: 'Finance approvers' }, { accountId: 'u-dana', name: 'Dana' });
+    expect(jira.calls.find((c) => c.path.endsWith('/notify'))!.body).toMatchObject({ to: { users: [], groupIds: ['g-fin'] } });
+    const solo = await new JiraGateway(jira).ask('PUR-12', 'Approve', { kind: 'user', id: 'u-dana', name: 'Dana' }, { accountId: 'u-dana', name: 'Dana' });
+    expect(solo.via).toBe('only-you');
+  });
+
+  it('asks the project admin role, and the lead only when that role is empty', async () => {
+    const base = { ...routes, 'POST /rest/api/3/issue/PUR-12/notify': () => ({ status: 204, body: undefined }), 'GET /rest/api/3/project/PUR': () => ({ status: 200, body: { lead: { accountId: 'u-lead' } } }) };
+    const withAdmins = new FakeJira({ ...base, 'GET /rest/api/3/role': () => ({ status: 200, body: [{ id: 10002, name: 'Administrators', admin: true }] }), 'GET /rest/api/3/project/PUR/role/10002': () => ({ status: 200, body: { actors: [{ type: 'atlassian-user-role-actor', actorUser: { accountId: 'u-admin' } }] } }) });
+    expect(await new JiraGateway(withAdmins).ask('PUR-12', 'Legal sign-off', { kind: 'project-admins', id: 'project-admins', name: 'a project admin' }, { accountId: 'u-priya', name: 'Priya' })).toMatchObject({ via: 'notify', sentTo: 'admins' });
+    expect(withAdmins.calls.find((c) => c.path.endsWith('/notify'))!.body).toMatchObject({ to: { users: [{ accountId: 'u-admin' }] } });
+    const noAdmins = new FakeJira({ ...base, 'GET /rest/api/3/role': () => ({ status: 200, body: [{ id: 10002, name: 'Administrators', admin: true }] }), 'GET /rest/api/3/project/PUR/role/10002': () => ({ status: 200, body: { actors: [] } }) });
+    expect(await new JiraGateway(noAdmins).ask('PUR-12', 'Legal sign-off', { kind: 'project-admins', id: 'project-admins', name: 'a project admin' }, { accountId: 'u-priya', name: 'Priya' })).toMatchObject({ sentTo: 'lead' });
   });
 });
 
@@ -168,15 +200,23 @@ describe('practice project', () => {
     const approve = wf.transitions.find((t) => t.name === 'Approve')!;
     expect(approve.conditions?.conditions?.map((c) => c.parameters)).toEqual([{ roleIds: '10500' }, { fromStatusId: '20002', toStatusId: '20003' }]);
     expect(wf.transitions.find((t) => t.name === 'Send for approval')!.conditions?.conditions?.[0].parameters).toEqual({ blocker: 'CHILD', statusIds: '2' });
-    expect(wf.transitions.find((t) => t.name === 'Withdraw')!.type).toBe('GLOBAL');
+    const withdraw = wf.transitions.find((t) => t.name === 'Withdraw')!;
+    expect(withdraw.type).toBe('DIRECTED');
+    expect(withdraw.fromStatusIds).toEqual(['20001', '20002', '20003', '20004']);
+    // No legal role given: no Legal sign-off move.
+    expect(wf.transitions.some((t) => t.name === 'Legal sign-off')).toBe(false);
+    const [withLegal] = practiceWorkflows(ref, '10500', { legalRoleId: '10501' });
+    const legal = mapWorkflows({ statuses, workflows: [withLegal] })[0].transitions.find((t) => t.name === 'Legal sign-off')!;
+    expect(legal.conditions?.conditions?.[0].parameters).toEqual({ roleIds: '10501' });
   });
 
   it('runs in three short steps and removes exactly what it made', async () => {
     let stored: PracticeRecord | undefined;
     const store = { get: async () => stored, set: async (r?: PracticeRecord) => { stored = r ? JSON.parse(JSON.stringify(r)) : undefined; } };
     let projectExists = false;
+    let roles = 0;
     const jira = new FakeJira({
-      'POST /rest/api/3/role': () => ({ status: 200, body: { id: 10500 } }),
+      'POST /rest/api/3/role': () => ({ status: 200, body: { id: 10500 + roles++ } }),
       'GET /rest/api/3/statuses/search': () => ({ status: 200, body: { values: [] } }),
       'POST /rest/api/3/statuses': (b: any) => ({ status: 200, body: b.statuses.map((s: any, i: number) => ({ id: String(30000 + i), name: s.name })) }),
       'POST /rest/api/3/workflows/create': () => ({ status: 200, body: { workflows: [{ id: 'w1' }, { id: 'w2' }] } }),
@@ -195,10 +235,13 @@ describe('practice project', () => {
       'DELETE /rest/api/3/workflow/w2': () => ({ status: 204, body: undefined }),
       'DELETE /rest/api/3/statuses': () => ({ status: 204, body: undefined }),
       'DELETE /rest/api/3/role/10500': () => ({ status: 204, body: undefined }),
+      'DELETE /rest/api/3/role/10501': () => ({ status: 204, body: undefined }),
     });
     const pp = new PracticeProject(jira, store);
     await pp.step('setup', 'me');
-    expect(stored).toMatchObject({ roleId: '10500', workflowIds: ['w1', 'w2'], workflowSchemeId: '77', subTypeId: '10003' });
+    expect(stored).toMatchObject({ roleId: '10500', legalRoleId: '10501', workflowIds: ['w1', 'w2'], workflowSchemeId: '77', subTypeId: '10003' });
+    const created = jira.calls.find((c) => c.path === '/rest/api/3/workflows/create')!.body as any;
+    expect(created.workflows[0].transitions.some((t: any) => t.name === 'Legal sign-off')).toBe(true);
     expect(stored!.createdStatusIds).toHaveLength(9);
     await pp.step('project', 'me');
     expect(stored).toMatchObject({ projectId: '10900', projectKey: 'UNLP' });
@@ -210,6 +253,74 @@ describe('practice project', () => {
     await pp.remove();
     expect(stored).toBeUndefined();
     const deletes = jira.calls.filter((c) => c.method === 'DELETE').map((c) => c.path.split('?')[0]);
-    expect(deletes).toEqual(['/rest/api/3/project/10900', '/rest/api/3/workflowscheme/77', '/rest/api/3/workflow/w1', '/rest/api/3/workflow/w2', '/rest/api/3/statuses', '/rest/api/3/role/10500']);
+    expect(deletes).toEqual(['/rest/api/3/project/10900', '/rest/api/3/workflowscheme/77', '/rest/api/3/workflow/w1', '/rest/api/3/workflow/w2', '/rest/api/3/statuses', '/rest/api/3/role/10500', '/rest/api/3/role/10501']);
+  });
+
+  it('keeps a half-built record, reuses leftover roles and names, and resumes seeding', async () => {
+    let stored: PracticeRecord | undefined;
+    const store = { get: async () => stored, set: async (r?: PracticeRecord) => { stored = r ? JSON.parse(JSON.stringify(r)) : undefined; } };
+    let issueN = 0;
+    let failBooth = true;
+    const jira = new FakeJira({
+      // Left over from an earlier try: the approvers role, one workflow name, the scheme name.
+      'GET /rest/api/3/role': () => ({ status: 200, body: [{ id: 10400, name: 'Finance approvers (practice)' }] }),
+      'POST /rest/api/3/role': () => ({ status: 200, body: { id: 10501 } }),
+      'GET /rest/api/3/statuses/search': (b) => ({ status: 200, body: { values: [] } }),
+      'POST /rest/api/3/statuses': (b: any) => ({ status: 200, body: b.statuses.map((s: any, i: number) => ({ id: String(30000 + i), name: s.name })) }),
+      'GET /rest/api/3/workflows/search': () => ({ status: 200, body: { values: [{ id: 'old', name: 'Purchase request (Unlatch practice)' }] } }),
+      'POST /rest/api/3/workflows/create': () => ({ status: 200, body: { workflows: [{ id: 'w1' }, { id: 'w2' }] } }),
+      'GET /rest/api/3/issuetype': () => ({ status: 200, body: [{ id: '10000', subtask: false }, { id: '10003', subtask: true }] }),
+      'POST /rest/api/3/workflowscheme': (b: any) => (b.name === 'Purchase requests (Unlatch practice)' ? { status: 400, body: { errorMessages: ['name in use'] } } : { status: 201, body: { id: 78 } }),
+      'GET /rest/api/3/project/UNLP': () => ({ status: 200, body: { id: '10900', issueTypes: [{ id: '10000', subtask: false, hierarchyLevel: 0 }] } }),
+      'GET /rest/api/3/project/10900': () => ({ status: 503, body: {} }),
+      'POST /rest/api/3/issue': (b: any) => {
+        if (b.fields.summary.startsWith('Booth') && failBooth) return { status: 500, body: { errorMessages: ['timeout'] } };
+        expect(b.fields.reporter).toBeUndefined();
+        return { status: 201, body: { key: `UNLP-${++issueN}` } };
+      },
+    });
+    const pp = new PracticeProject(jira, store);
+    await pp.step('setup', 'me');
+    expect(stored!.roleId).toBe('10400');
+    expect(jira.calls.filter((c) => c.method === 'POST' && c.path === '/rest/api/3/role')).toHaveLength(1);
+    expect(stored!.workflowNames).toEqual({ main: 'Purchase request (Unlatch practice) 2', sub: 'Quote sub-task (Unlatch practice)' });
+    const scheme = jira.calls.filter((c) => c.path === '/rest/api/3/workflowscheme').at(-1)!.body as any;
+    expect(scheme).toMatchObject({ name: 'Purchase requests (Unlatch practice) 2', defaultWorkflow: 'Purchase request (Unlatch practice) 2' });
+
+    // Set up but no project yet: partial, and the record survives a status check.
+    expect(await pp.status()).toMatchObject({ exists: false, partial: true });
+    expect(stored).toBeDefined();
+
+    stored!.projectId = '10900';
+    stored!.projectKey = 'UNLP';
+    // A Jira error that isn't 404 doesn't erase the record.
+    expect(await pp.status()).toMatchObject({ exists: true });
+    expect(stored).toBeDefined();
+
+    await expect(pp.step('items', 'me')).rejects.toThrow(/Booth/);
+    const before = Object.keys(stored!.seeded ?? {});
+    expect(before).toHaveLength(5);
+    expect(stored!.ready).toBeFalsy();
+    failBooth = false;
+    await pp.step('items', 'me');
+    expect(stored!.ready).toBe(true);
+    expect(Object.keys(stored!.seeded!)).toHaveLength(7);
+    expect(new Set(stored!.issueKeys).size).toBe(7);
+  });
+
+  it('forgets a deleted project but keeps the pieces it still has to remove', async () => {
+    let stored: PracticeRecord | undefined = { projectId: '10900', projectKey: 'UNLP', projectName: 'x', roleId: '1', workflowIds: ['w1'], createdStatusIds: [], issueKeys: ['UNLP-1'], createdAt: '', ready: true };
+    const store = { get: async () => stored, set: async (r?: PracticeRecord) => { stored = r; } };
+    const pp = new PracticeProject(new FakeJira({ 'GET /rest/api/3/project/10900': () => ({ status: 404, body: {} }) }), store);
+    expect(await pp.status()).toMatchObject({ exists: false, partial: true });
+    expect(stored).toMatchObject({ projectId: '', roleId: '1', workflowIds: ['w1'], ready: false });
+  });
+
+  it('stops on a real error while looking for a free project key', async () => {
+    let stored: PracticeRecord | undefined = { projectId: '', projectKey: '', projectName: 'x', roleId: '1', legalRoleId: '2', workflowSchemeId: '77', workflowIds: ['w1'], createdStatusIds: [], issueKeys: [], createdAt: '' };
+    const store = { get: async () => stored, set: async (r?: PracticeRecord) => { stored = r; } };
+    const pp = new PracticeProject(new FakeJira({ 'GET /rest/api/3/project/UNLP': () => ({ status: 429, body: { errorMessages: ['Rate limited'] } }) }), store);
+    await expect(pp.step('project', 'me')).rejects.toThrow(/Rate limited/);
+    expect(stored?.workflowSchemeId).toBe('77');
   });
 });

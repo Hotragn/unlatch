@@ -161,6 +161,7 @@ export function FillForm({ api, issueKey, moveName, fields, busy, onSubmit, onCa
                 spacing="compact"
                 value={(r as { date: string }).date}
                 isInvalid={!!err}
+                placeholder="Pick a date"
                 onChange={(d: string) => set(f.fieldId, { kind: 'date', date: d })}
               />
             )}

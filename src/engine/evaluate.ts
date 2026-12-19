@@ -6,7 +6,7 @@ import type {
   OracleTransition, Reason, Settings, StatusInfo, Viewer, WorkflowModel, WorkflowTransition,
 } from './types';
 import { EvalContext } from './context';
-import { RuleRegistry, type RuleResult } from './rules';
+import { list, RuleRegistry, type RuleResult } from './rules';
 
 export interface EvaluateInput {
   workflow: WorkflowModel;
@@ -56,7 +56,9 @@ export class MoveEvaluator {
       outcomes.push(o.passed);
     }
     if (outcomes.length === 0) return { passed: true, results };
-    return { passed: combine(group.operation, outcomes), results };
+    const passed = combine(group.operation, outcomes);
+    if (group.operation === 'ANY' && passed === false) return { passed, results: mergeAnyRestricts(results) };
+    return { passed, results };
   }
 
   evaluateMove(t: WorkflowTransition, ctx: EvalContext): MoveVerdict {
@@ -163,8 +165,41 @@ function statusOf(directory: Directory, id: string): StatusInfo {
 }
 
 function stripAudiences(r: RuleResult): Reason {
-  const { audiences: _a, ...reason } = r;
+  const { audiences: _a, who: _w, ...reason } = r;
   return reason;
+}
+
+/**
+ * In a failed ANY group, each "who can move" rule would be explained on its own ("Only the
+ * reporter can make this move."), which reads as if that were the only way. Any one of them
+ * is enough, so they become one sentence: "Only the reporter or people with the Administer
+ * projects permission can make this move."
+ */
+function mergeAnyRestricts(results: RuleResult[]): RuleResult[] {
+  const restricts = results.filter((r) => r.ruleKey === 'system:restrict-issue-transition' && r.passed === false && r.who);
+  if (restricts.length < 2) return results;
+  const audiences = dedupeAudiences(restricts.flatMap((r) => r.audiences ?? []));
+  const who = list(restricts.map((r) => r.who!));
+  const empty = (a: Audience) => (a.kind === 'role' || a.kind === 'group') && a.memberCount === 0;
+  const merged: RuleResult = audiences.every(empty)
+    ? {
+      ruleKey: 'system:restrict-issue-transition', kind: 'condition', passed: false,
+      sentence: 'Nobody in this project can make this move right now.',
+      detail: `Only ${who} can make it, and they have no members.`,
+      audiences, who,
+      fix: { type: 'ask', audiences: [{ kind: 'project-admins', id: 'project-admins', name: 'a project admin' }] },
+    }
+    : {
+      ruleKey: 'system:restrict-issue-transition', kind: 'condition', passed: false,
+      sentence: `Only ${who} can make this move.`,
+      detail: "Any one of these is enough. You're not one of them right now.",
+      audiences, who,
+      fix: { type: 'ask', audiences: audiences.filter((a) => !empty(a)) },
+    };
+  const first = results.indexOf(restricts[0]);
+  const rest = results.filter((r) => !restricts.includes(r));
+  rest.splice(Math.min(first, rest.length), 0, merged);
+  return rest;
 }
 
 /** Failing first, then can't-check, then passing. */

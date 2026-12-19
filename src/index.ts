@@ -108,8 +108,8 @@ resolver.define('askAudience', safe(async ({ payload, context }) => {
   if (!allowed.includes(a.kind)) throw new JiraError(400, 'Unlatch can only ask a role, a group or a named person.', 'BAD_AUDIENCE');
   const name = await g.displayName(context.accountId);
   const why = payload?.why === 'check' ? 'check' : 'nobody';
-  const via = await g.ask(key, String(payload?.moveName ?? 'this move'), { kind: a.kind, id: String(a.id ?? ''), name: String(a.name ?? 'the right people') }, name, why);
-  return { ok: true, via };
+  const res = await g.ask(key, String(payload?.moveName ?? 'this move'), { kind: a.kind, id: String(a.id ?? ''), name: String(a.name ?? 'the right people') }, { accountId: context.accountId, name }, why);
+  return { ok: true, ...res };
 }));
 
 resolver.define('getAudit', safe(async ({ payload }) => {
@@ -127,6 +127,13 @@ resolver.define('searchUsers', safe(async ({ payload }) => {
   return { ok: true, users: await g.searchUsers(String(payload?.query ?? '')) };
 }));
 
+resolver.define('getProjectAccess', safe(async ({ payload }) => {
+  const projectKey = projectKeyOf(payload?.projectKey);
+  const g = gw();
+  const [isProjectAdmin, isJiraAdmin] = await Promise.all([g.isProjectAdmin(projectKey), g.isJiraAdmin()]);
+  return { ok: true, isProjectAdmin: isProjectAdmin || isJiraAdmin, isJiraAdmin };
+}));
+
 resolver.define('getSettings', safe(async () => {
   return { ok: true, settings: await getSettings(), isAdmin: await gw().isJiraAdmin() };
 }));
@@ -141,12 +148,14 @@ function practiceView(rec?: PracticeRecord) {
   if (!rec) return { exists: false };
   return {
     exists: !!rec.projectId,
+    // Built in part, with no project yet: the card offers "finish" and "remove what was made".
+    partial: !rec.projectId,
     ready: !!rec.ready,
     projectKey: rec.projectKey || undefined,
     projectName: rec.projectName,
     issueCount: rec.issueKeys.length,
     createdAt: rec.createdAt,
-    url: rec.projectKey ? `/jira/core/projects/${rec.projectKey}/board` : undefined,
+    url: rec.projectKey ? `/browse/${rec.projectKey}` : undefined,
     nextStep: !rec.workflowSchemeId ? 'setup' : !rec.projectId ? 'project' : !rec.ready ? 'items' : undefined,
   };
 }
@@ -154,8 +163,7 @@ function practiceView(rec?: PracticeRecord) {
 resolver.define('practiceStatus', safe(async () => {
   const pp = new PracticeProject(forgeRequester, practiceStore);
   const s = await pp.status();
-  const rec = s.exists ? s.record : await practiceStore.get();
-  return { ok: true, ...practiceView(rec) };
+  return { ok: true, ...practiceView(s.record) };
 }));
 
 resolver.define('createPractice', safe(async ({ payload, context }) => {

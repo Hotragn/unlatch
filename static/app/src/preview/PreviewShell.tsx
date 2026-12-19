@@ -37,7 +37,7 @@ function fromUrl(): State {
     module: pick('module', ['panel', 'project', 'admin'] as const, 'panel'),
     theme: pick('theme', ['light', 'dark'] as const, matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
     viewer: pick('viewer', ['priya', 'dana', 'sam'] as const, 'priya'),
-    item: pick('item', PREVIEW_ITEMS, 'PUR-12'),
+    item: pick('item', PREVIEW_ITEMS, 'UNLP-1'),
     scenario: pick('scenario', ['live', 'no-oracle', 'disagrees', 'loading', 'error'] as const, 'live'),
   };
 }
@@ -73,7 +73,7 @@ function Shell() {
   }, [toast]);
 
   const set = <K extends keyof State>(k: K, v: State[K]) => setS((p) => ({ ...p, [k]: v }));
-  const ctx = { module: s.module, issueKey: s.item, projectKey: 'PUR', projectName: 'Purchase requests' };
+  const ctx = { module: s.module, issueKey: s.item, projectKey: 'UNLP', projectName: 'Purchase requests (practice)' };
   const issue = store.issues[s.item];
 
   return (

@@ -13,6 +13,8 @@ import {
 export interface RuleResult extends Reason {
   /** Audiences that would satisfy this rule (for "who can make this move"). */
   audiences?: Audience[];
+  /** For a failing restrict rule: who it lets through, as words ("the reporter"). Internal. */
+  who?: string;
 }
 
 export abstract class RuleEvaluator {
@@ -30,7 +32,7 @@ export abstract class RuleEvaluator {
   }
 }
 
-function list(items: string[]): string {
+export function list(items: string[]): string {
   if (items.length <= 1) return items.join('');
   if (items.length === 2) return `${items[0]} or ${items[1]}`;
   return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
@@ -62,6 +64,7 @@ export class RestrictIssueTransition extends RuleEvaluator {
     const audiences: Audience[] = [];
     const matched: string[] = [];
     const describe: string[] = [];
+    let unknownPermission: string | undefined;
 
     for (const id of accountIds) {
       if (id === 'allow-assignee') {
@@ -96,6 +99,7 @@ export class RestrictIssueTransition extends RuleEvaluator {
       audiences.push({ kind: 'permission', id: key, name: `people with the ${name} permission` });
       describe.push(`people with the ${name} permission`);
       if (ctx.hasPermission(key)) matched.push(`you have the ${name} permission`);
+      else if (!ctx.permissionKnown(key)) unknownPermission = unknownPermission ?? name;
     }
     for (const f of groupFields) {
       const refs = groupRefsIn(ctx.fieldValue(f));
@@ -118,6 +122,9 @@ export class RestrictIssueTransition extends RuleEvaluator {
       return this.result(true, `You can make this move because ${matched[0]}.`, { audiences });
     }
     const who = list(describe);
+    if (unknownPermission) {
+      return this.result(null, `Only ${who} can make this move, and Jira didn't tell Unlatch whether you have the ${unknownPermission} permission.`, { audiences });
+    }
     // When every way through is a role or group we know is empty, asking it goes nowhere.
     const nobody = audiences.length > 0 && audiences.every((a) => (a.kind === 'role' || a.kind === 'group') && a.memberCount === 0);
     if (nobody) {
@@ -125,12 +132,14 @@ export class RestrictIssueTransition extends RuleEvaluator {
       return this.result(false, 'Nobody in this project can make this move right now.', {
         detail: `Only ${who} can make it, and ${audiences.length > 1 ? 'they have' : 'it has'} no members.`,
         audiences,
+        who,
         fix: { type: 'ask', audiences: admins },
       });
     }
     return this.result(false, `Only ${who} can make this move.`, {
       detail: "You're not one of them right now.",
       audiences,
+      who,
       fix: { type: 'ask', audiences },
     });
   }
@@ -425,6 +434,7 @@ export class PermissionValidator extends RuleEvaluator {
     const key = this.p(rule, 'permissionKey') ?? '';
     const name = ctx.permissionName(key);
     if (ctx.hasPermission(key)) return this.result(true, `You have the ${name} permission this move checks for.`);
+    if (!ctx.permissionKnown(key)) return this.result(null, `This move checks the ${name} permission, and Jira didn't tell Unlatch whether you have it.`);
     const audiences: Audience[] = [{ kind: 'permission', id: key, name: `people with the ${name} permission` }];
     return this.result(false, `Jira will reject this move when you submit: it needs the ${name} permission, and you don't have it.`, {
       audiences,

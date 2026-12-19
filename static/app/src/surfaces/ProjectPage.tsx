@@ -42,13 +42,17 @@ export function ProjectPage({ api, host, projectKey, projectName }: Props) {
   const mode = useColorMode();
   const { flags, add, dismiss } = useFlagList();
   const [admin, setAdmin] = useState<boolean | null>(null);
+  const [siteAdmin, setSiteAdmin] = useState(false);
   const [audit, setAudit] = useState<{ audit: AuditResult; unknown: UnknownRule[] } | null>(null);
   const [auditErr, setAuditErr] = useState<ApiError | null>(null);
   const [auditBusy, setAuditBusy] = useState(true);
 
   useEffect(() => {
-    api.getSettings().then((r) => setAdmin(r.ok ? r.isAdmin : false));
-  }, [api]);
+    api.getProjectAccess({ projectKey }).then((r) => {
+      setAdmin(r.ok ? r.isProjectAdmin : false);
+      setSiteAdmin(r.ok && r.isJiraAdmin);
+    });
+  }, [api, projectKey]);
 
   const runAudit = useCallback(async () => {
     setAuditBusy(true);
@@ -69,7 +73,7 @@ export function ProjectPage({ api, host, projectKey, projectName }: Props) {
     return (
       <div className="page">
         <EmptyState
-          header="This page is for Jira admins"
+          header="This page is for project admins"
           description="Open any work item to see your own moves in the Unlatch panel, with the reason for every block."
         />
       </div>
@@ -93,7 +97,7 @@ export function ProjectPage({ api, host, projectKey, projectName }: Props) {
         </main>
         <aside className="stack">
           <SeeAsCard api={api} host={host} projectKey={projectKey} />
-          <PracticeCard api={api} host={host} variant="aside" onFlag={add} />
+          {siteAdmin && <PracticeCard api={api} host={host} variant="aside" onFlag={add} />}
         </aside>
       </div>
       <Flags flags={flags} dismiss={dismiss} />
@@ -169,7 +173,7 @@ function AuditCard({ audit, error, busy, onRun, host }: {
         <>
           <div className="metrics">
             <div className="metric"><span className="metric-n">{a.doors.length}</span><span className="metric-l">{a.doors.length === 1 ? 'stuck move' : 'stuck moves'}</span></div>
-            <div className="metric"><span className="metric-n">{stuck}</span><span className="metric-l">{stuck === 1 ? 'open item waiting behind them' : 'open items waiting behind them'}</span></div>
+            <div className="metric"><span className="metric-n">{stuck}{a.itemsCapped ? '+' : ''}</span><span className="metric-l">{stuck === 1 && !a.itemsCapped ? 'open item waiting behind them' : 'open items waiting behind them'}</span></div>
             <div className="metric"><span className="metric-n">{a.unknownRules}</span><span className="metric-l">{a.unknownRules === 1 ? 'rule Unlatch can’t check' : 'rules Unlatch can’t check'}</span></div>
           </div>
           {a.doors.length === 0 ? (
@@ -237,7 +241,7 @@ function SeeAsCard({ api, host, projectKey }: { api: UnlatchApi; host: Host; pro
   const show = async () => {
     const issueKey = key.trim().toUpperCase();
     if (!person) { setErr('Pick a person first.'); return; }
-    if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) { setErr('Enter a work item key, like PUR-12.'); return; }
+    if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) { setErr('Enter a work item key, like UNLP-1.'); return; }
     setErr(null);
     setBusy(true);
     const r = await api.getIssueVerdict({ issueKey, seeAsAccountId: person.id });
@@ -289,7 +293,7 @@ function SeeAsCard({ api, host, projectKey }: { api: UnlatchApi; host: Host; pro
           ) : (
             <>
               <DoorStrip verdict={result.verdict} moves={moves} caption={captionText(result.verdict, firstName(result.name))} />
-              <p className="seeas-sub">What {firstName(result.name)} sees in the panel</p>
+              <p className="seeas-sub">{firstName(result.name)}’s moves, and why</p>
               <ul className="moves" aria-label={`Moves for ${result.name}`}>
                 {moves.map((m) => (
                   <MoveRow
@@ -301,6 +305,7 @@ function SeeAsCard({ api, host, projectKey }: { api: UnlatchApi; host: Host; pro
                     api={api}
                     host={host}
                     readOnly
+                    subject={firstName(result.name)}
                   />
                 ))}
               </ul>

@@ -2,7 +2,7 @@
 
 import type { AuditResult, ConditionGroup, Directory, Door, RuleConfig, WorkflowModel, WorkflowTransition } from './types';
 import { RuleRegistry } from './rules';
-import { splitList } from './fields';
+import { isEmptyValue, splitList } from './fields';
 
 export interface AuditInput {
   projectKey: string;
@@ -10,6 +10,11 @@ export interface AuditInput {
   directory: Directory;
   /** Item keys in each status (for "items stuck behind this move"). */
   issuesInStatus?: Record<string, string[]>;
+  /** Field values of those open items, by key. When given, a required field missing from a
+   *  move's screen is flagged only if an open item behind the move has that field empty. */
+  issueFields?: Record<string, Record<string, unknown>>;
+  /** True when there were more open items than Unlatch read. */
+  itemsCapped?: boolean;
   now?: () => Date;
 }
 
@@ -119,10 +124,15 @@ export function auditProject(input: AuditInput): AuditResult {
         if (v.ruleKey !== 'system:validate-field-value' || v.parameters?.ruleType !== 'fieldRequired') continue;
         if (!t.screenFieldIds) continue;
         const missing = splitList(v.parameters?.fieldsRequired).filter((f) => !t.screenFieldIds!.includes(f));
-        if (missing.length) {
-          const names = missing.map((f) => input.directory.fields[f]?.name ?? f).join(', ');
-          doors.push(door('field-not-on-screen', `"${t.name}" requires ${names}, but ${t.screenFieldIds.length ? "the move's screen doesn't show it" : 'the move has no screen'}. People get an error and have to find the field on the item first.`));
-        }
+        if (!missing.length) continue;
+        // Only a problem for items that will hit it: open items behind the move with the field empty.
+        const fieldsKnown = !!input.issueFields;
+        const hit = fieldsKnown ? stuck.filter((k) => missing.some((f) => isEmptyValue(input.issueFields![k]?.[f]))) : stuck;
+        if (fieldsKnown && !hit.length) continue;
+        const names = missing.map((f) => input.directory.fields[f]?.name ?? f).join(', ');
+        const d = door('field-not-on-screen', `"${t.name}" requires ${names}, but ${t.screenFieldIds.length ? "the move's screen doesn't show it" : 'the move has no screen'}. People get an error and have to find the field on the item first.`);
+        d.stuckIssueKeys = hit;
+        doors.push(d);
       }
     }
   }
@@ -133,6 +143,7 @@ export function auditProject(input: AuditInput): AuditResult {
     transitionsChecked,
     doors,
     unknownRules,
+    ...(input.itemsCapped ? { itemsCapped: true } : {}),
     computedAt: (input.now ?? (() => new Date()))().toISOString(),
   };
 }

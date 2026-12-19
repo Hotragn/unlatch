@@ -217,7 +217,7 @@ for (let i = 0; i < N; i++) {
   times.push(performance.now() - t0);
   const json = JSON.stringify(v);
   if (s.directory && Object.values(s.directory.roles).some((r) => r.members?.some((m) => m.displayName !== s.viewer.displayName && json.includes(m.displayName)))) totals.privacyLeaks++;
-  totals.maxAgentBytes = Math.max(totals.maxAgentBytes, JSON.stringify(toAgentAnswer(v)).length);
+  totals.maxAgentBytes = Math.max(totals.maxAgentBytes, Buffer.byteLength(JSON.stringify(toAgentAnswer(v)), 'utf8'));
 
   for (const m of v.moves) {
     totals.moves++;

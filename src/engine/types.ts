@@ -219,5 +219,7 @@ export interface AuditResult {
   transitionsChecked: number;
   doors: Door[];
   unknownRules: number;
+  /** More open items than Unlatch read (it reads up to 500), so counts are a lower bound. */
+  itemsCapped?: boolean;
   computedAt: string;
 }

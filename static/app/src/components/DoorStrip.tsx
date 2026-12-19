@@ -27,7 +27,9 @@ interface Props {
 }
 
 export function DoorStrip({ verdict, moves, caption, current, swinging, onSelect }: Props) {
-  const [active, setActive] = useState(0);
+  const [activeRaw, setActive] = useState(0);
+  // After a move the strip can have fewer doors; keep one of them reachable with Tab.
+  const active = Math.min(activeRaw, Math.max(moves.length - 1, 0));
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const label = stripLabel(verdict);
   const cols = Math.min(Math.max(moves.length, 1), 5);

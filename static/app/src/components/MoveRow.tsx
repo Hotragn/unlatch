@@ -5,9 +5,9 @@ import Spinner from '@atlaskit/spinner';
 import ChevronDownIcon from '@atlaskit/icon/core/chevron-down';
 import { forwardRef, lazy, Suspense, useImperativeHandle, useRef, useState } from 'react';
 import type { Audience, IssueVerdict, MoveVerdict, Reason } from '@engine/types';
-import type { Host, UnlatchApi } from '../api/types';
+import type { AskResult, Host, UnlatchApi } from '../api/types';
 import {
-  askAudiences, askLabel, blockingItems, doorKind, fieldFixes, firstFix, stateLine, subtaskHelper,
+  askAudiences, askLabel, blockingItems, doorKind, fieldFixes, firstFix, stateLine, speakAs, subtaskHelper,
 } from '../lib/rows';
 import { jiraSays, moveLabel } from '../lib/labels';
 import { ConfidenceTag } from './Confidence';
@@ -37,6 +37,8 @@ interface Props {
   runningText?: string | null;
   /** See as: show what the person would see, with no actions. */
   readOnly?: boolean;
+  /** See as: the person's first name, so sentences name them instead of saying "you". */
+  subject?: string;
   rovo?: boolean;
   onRun?: (move: MoveVerdict, fields: ShapedField[]) => Promise<RunResult>;
 }
@@ -44,14 +46,14 @@ interface Props {
 const ADMIN_AUDIENCE: Audience = { kind: 'project-admins', id: 'project-admins', name: 'a project admin' };
 
 export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
-  { verdict, move, open, onToggle, api, host, inert, runningText, readOnly, rovo, onRun }, ref,
+  { verdict, move, open, onToggle, api, host, inert, runningText, readOnly, subject, rovo, onRun }, ref,
 ) {
   const rootRef = useRef<HTMLLIElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const fillBtnRef = useRef<HTMLButtonElement>(null);
   const [filling, setFilling] = useState(false);
   const [rejected, setRejected] = useState<string | null>(null);
-  const [asked, setAsked] = useState<Record<string, 'sending' | { via: 'notify' | 'comment' } | { error: string }>>({});
+  const [asked, setAsked] = useState<Record<string, 'sending' | AskResult | { error: string }>>({});
 
   useImperativeHandle(ref, () => ({
     focusFirst: () => {
@@ -93,18 +95,26 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
     // "nobody" when the engine found no one who can make the move; "check" when we only need a second look.
     const why = a.kind === 'project-admins' ? (a === ADMIN_AUDIENCE ? 'check' : 'nobody') : undefined;
     const res = await api.askAudience({ issueKey: verdict.issueKey, transitionId: move.transitionId, moveName: move.name, why, audience: a });
-    setAsked((s) => ({ ...s, [k]: res.ok ? { via: res.via } : { error: res.error.message } }));
+    setAsked((s) => ({ ...s, [k]: res.ok ? { via: res.via, mentioned: res.mentioned, sentTo: res.sentTo } : { error: res.error.message } }));
   };
 
   const askButton = (a: Audience, subtle = false) => {
     const k = `${a.kind}:${a.id}`;
     const st = asked[k];
     if (st && typeof st === 'object' && 'via' in st) {
-      const who = a.kind === 'project-admins' ? 'the project lead' : a.kind === 'assignee' ? 'the assignee' : a.kind === 'reporter' ? 'the reporter' : a.name;
+      const who = a.kind === 'project-admins' ? (st.sentTo === 'lead' ? 'the project lead' : 'the project admins')
+        : a.kind === 'assignee' ? 'the assignee' : a.kind === 'reporter' ? 'the reporter' : a.name;
+      const text = st.via === 'only-you'
+        ? `You’re the only person in ${who}, so there’s nobody else to ask.`
+        : st.via === 'comment'
+          ? st.mentioned > 0
+            ? `Jira didn’t send its email, so Unlatch posted a comment that mentions ${who}.`
+            : 'Jira didn’t send its email, so Unlatch posted a comment on the item. Jira tells its watchers.'
+          : `Sent to ${who}.`;
       return (
-        <p key={k} className="inline-msg is-done msg-in" role="status">
-          <Icon name="check" />
-          <span>{st.via === 'comment' ? `Posted a comment that mentions ${who}.` : `Sent to ${who}.`}</span>
+        <p key={k} className={`inline-msg ${st.via === 'only-you' ? 'is-info' : 'is-done'} msg-in`} role="status">
+          <Icon name={st.via === 'only-you' ? 'info' : 'check'} />
+          <span>{text}</span>
         </p>
       );
     }
@@ -146,7 +156,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
             {askButton(ADMIN_AUDIENCE, true)}
             <span className="push"><ConfidenceTag kind="disagrees" text="Jira disagrees" /></span>
           </div>
-          <p className="helper">We show Jira’s answer and record the mismatch so it can be fixed.</p>
+          <p className="helper">Unlatch shows Jira’s answer here, because Jira decides. A project admin can check why the rules and Jira differ.</p>
         </>
       );
     }
@@ -183,7 +193,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
               </li>
             ))}
           </ul>
-          <p className="helper flush">{subtaskHelper(items.length)}</p>
+          <p className="helper flush">{subtaskHelper(items.length, [...new Set(fixes.map((f) => f.fieldName))])}</p>
         </>
       );
     }
@@ -195,7 +205,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
           <div className="actions">{audiences.slice(0, 2).map((a) => askButton(a))}</div>
           <p className="helper">
             {audiences.some((a) => a.kind === 'project-admins')
-              ? 'Unlatch tells the project lead that nobody can make this move, so they can fix the role or the rule.'
+              ? 'Unlatch tells the project’s admins that nobody can make this move, so they can fix the role or the rule.'
               : 'They get a Jira notification with a link to this item.'}
             {named && !members.length ? ` Unlatch doesn’t show who is in the ${named.kind}.` : ''}
           </p>
@@ -232,9 +242,9 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
             <span className="move-to"> to {move.toStatus.name}</span>
           </div>
           <p className="move-state">
-            <span className="lead">{line.lead}</span>
+            <span className="lead">{speakAs(line.lead, subject)}</span>
             {line.body.length > 0 && ' '}
-            {line.body.map((s, i) => (s.b ? <b key={i}>{s.t}</b> : <span key={i}>{s.t}</span>))}
+            {line.body.map((s, i) => (s.b ? <b key={i}>{s.t}</b> : <span key={i}>{speakAs(s.t, subject)}</span>))}
           </p>
         </div>
         <span className="why-btn">
@@ -282,14 +292,14 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
                   <li key={i} className={r.passed === true ? 'pass' : r.passed === false ? 'fail' : 'unknown'}>
                     <Icon name={r.passed === true ? 'check' : r.passed === false ? 'cross' : 'unknown'} />
                     <span>
-                      <b>{ruleWord(r)}</b> {r.sentence} <span className="rule-kind">{kindWord(r)}</span>
-                      {r.detail && <span className="rule-detail">{r.detail}</span>}
+                      <b>{ruleWord(r)}</b> {speakAs(r.sentence, subject)} <span className="rule-kind">{kindWord(r)}</span>
+                      {r.detail && <span className="rule-detail">{speakAs(r.detail, subject)}</span>}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
-            {move.note && <p className="note">{move.note}</p>}
+            {move.note && <p className="note">{speakAs(move.note, subject)}</p>}
             {move.screenAsks?.length && move.state !== 'available' ? <p className="note">Jira’s screen for this move asks for {move.screenAsks.join(', ')}.</p> : null}
             {rovo && !readOnly && move.state !== 'available' && (
               <div className="actions">

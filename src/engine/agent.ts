@@ -28,6 +28,11 @@ export interface AgentAnswer {
 
 const MAX_BYTES = 20_000;
 
+/** UTF-8 size, so names with accents or CJK are counted as the bytes they are. */
+function byteLength(s: string): number {
+  return new TextEncoder().encode(s).length;
+}
+
 export function toAgentAnswer(v: IssueVerdict, targetStatus?: string): AgentAnswer {
   const want = targetStatus?.trim().toLowerCase();
   let moves = v.moves;
@@ -76,9 +81,9 @@ export function toAgentAnswer(v: IssueVerdict, targetStatus?: string): AgentAnsw
     },
   };
   // Trim reasons if a huge workflow pushes us over the action size limit.
-  while (JSON.stringify(answer).length > MAX_BYTES && answer.moves.some((m) => m.why.length > 1)) {
+  while (byteLength(JSON.stringify(answer)) > MAX_BYTES && answer.moves.some((m) => m.why.length > 1)) {
     for (const m of answer.moves) if (m.why.length > 1) m.why.pop();
   }
-  if (JSON.stringify(answer).length > MAX_BYTES) answer.moves = answer.moves.slice(0, 20);
+  if (byteLength(JSON.stringify(answer)) > MAX_BYTES) answer.moves = answer.moves.slice(0, 20);
   return answer;
 }

@@ -4,6 +4,7 @@
 import type {
   Directory, GroupInfo, IssueSnapshot, IssueVerdict, Member, OracleTransition, RoleInfo, Settings, Viewer, WorkflowModel,
 } from '../engine/types';
+import { splitList } from '../engine/fields';
 import { evaluateIssue } from '../engine/evaluate';
 import { auditProject } from '../engine/audit';
 import type { AuditResult } from '../engine/types';
@@ -130,7 +131,14 @@ export class JiraGateway {
   }
 
   async myPermissions(issueKey: string, keys: Set<string>): Promise<Record<string, boolean>> {
-    const r = must(await this.jira.asUser(p`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=${[...keys].join(',')}`));
+    let res = await this.jira.asUser(p`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=${[...keys].join(',')}`);
+    // Jira answers 400 for a key it doesn't know (an app's permission, or a removed one).
+    // Ask again for the built-in keys only; rules on the others become "can't check".
+    if (res.status === 400) {
+      const known = [...keys].filter((k) => k in PERMISSION_NAMES);
+      res = await this.jira.asUser(p`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=${known.join(',')}`);
+    }
+    const r = must(res);
     const out: Record<string, boolean> = {};
     for (const [k, v] of Object.entries<any>(r?.permissions ?? {})) out[k] = !!v.havePermission;
     return out;
@@ -228,16 +236,36 @@ export class JiraGateway {
       if (ids) t.screenFieldIds = ids;
     }
 
-    // Items sitting in each status, to show what a dead door is holding up.
+    // Open items in each status, to show what a dead door is holding up, with the values of
+    // fields that a move requires but its screen doesn't show (to flag only real problems).
+    const required = [...new Set(all.flatMap((t) => (t.validators ?? [])
+      .filter((v) => v.ruleKey === 'system:validate-field-value' && v.parameters?.ruleType === 'fieldRequired')
+      .flatMap((v) => splitList(v.parameters?.fieldsRequired))))];
     const issuesInStatus: Record<string, string[]> = {};
-    const r = await this.jira.asApp('/rest/api/3/search/jql', {
-      method: 'POST',
-      body: { jql: `project = "${projectKey}" AND statusCategory != Done ORDER BY updated DESC`, fields: ['status'], maxResults: 100 },
-    });
-    if (ok(r)) for (const i of r.body?.issues ?? []) (issuesInStatus[String(i.fields?.status?.id)] ??= []).push(i.key);
+    const issueFields: Record<string, Record<string, unknown>> = {};
+    let fieldsRead = true;
+    let itemsCapped = false;
+    let nextPageToken: string | undefined;
+    for (let page = 0; page < 5; page++) {
+      const r = await this.jira.asApp('/rest/api/3/search/jql', {
+        method: 'POST',
+        body: { jql: `project = "${projectKey}" AND statusCategory != Done ORDER BY updated DESC`, fields: ['status', ...required], maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) },
+      });
+      if (!ok(r)) { fieldsRead = false; break; }
+      for (const i of r.body?.issues ?? []) {
+        (issuesInStatus[String(i.fields?.status?.id)] ??= []).push(i.key);
+        issueFields[i.key] = i.fields ?? {};
+      }
+      nextPageToken = r.body?.nextPageToken;
+      if (r.body?.isLast !== false || !nextPageToken) break;
+      if (page === 4) itemsCapped = true;
+    }
 
     const statuses = Object.fromEntries(workflows.flatMap((w) => w.statuses).map((s) => [s.id, s]));
-    const audit = auditProject({ projectKey, workflows, directory: { statuses, fields, roles: aud.roles, groups: aud.groups, permissionNames: PERMISSION_NAMES }, issuesInStatus });
+    const audit = auditProject({
+      projectKey, workflows, directory: { statuses, fields, roles: aud.roles, groups: aud.groups, permissionNames: PERMISSION_NAMES },
+      issuesInStatus, issueFields: fieldsRead ? issueFields : undefined, itemsCapped,
+    });
     const registry = RuleRegistry.default();
     const unknown = new Set<string>();
     const unknownRules: { ruleKey: string; kind: 'condition' | 'validator'; transitionName: string; from: string[]; to: string; workflowName: string }[] = [];
@@ -295,50 +323,101 @@ export class JiraGateway {
    * Ask the people who can make a move. Members are resolved here, on the server, and are
    * never sent to the browser. Falls back to a comment naming the role.
    */
-  async ask(issueKey: string, moveName: string, audience: { kind: string; id: string; name: string }, fromName: string, why: 'nobody' | 'check' = 'nobody'): Promise<'notify' | 'comment'> {
-    const users: { accountId: string }[] = [];
+  /**
+   * Asks the people who can make a move. Members are resolved here and never sent to the
+   * browser. The caller is left out (Jira's notify rejects mailing yourself). If notify
+   * fails (outgoing mail off, for example), the fallback comment @mentions the people, so
+   * they still hear about it.
+   */
+  async ask(
+    issueKey: string,
+    moveName: string,
+    audience: { kind: string; id: string; name: string },
+    from: { accountId: string; name: string },
+    why: 'nobody' | 'check' = 'nobody',
+  ): Promise<AskResult> {
+    const projectKey = issueKey.split('-')[0];
+    let userIds: string[] = [];
     const groupIds: string[] = [];
     let reporter = false;
     let assignee = false;
-    if (audience.kind === 'role') {
-      const r = await this.jira.asApp(p`/rest/api/3/project/${issueKey.split('-')[0]}/role/${audience.id}`);
-      if (ok(r)) {
-        const a = mapRoleActors(r.body);
-        users.push(...a.userIds.map((accountId) => ({ accountId })));
-        groupIds.push(...a.groupIds);
-      }
-    } else if (audience.kind === 'group') groupIds.push(audience.id);
-    else if (audience.kind === 'user') users.push({ accountId: audience.id });
+    let sentTo: AskResult['sentTo'];
+    const roleMembers = async (roleId: string) => {
+      const r = await this.jira.asApp(p`/rest/api/3/project/${projectKey}/role/${roleId}`);
+      if (!ok(r)) return;
+      const a = mapRoleActors(r.body);
+      userIds.push(...a.userIds);
+      groupIds.push(...a.groupIds);
+    };
+    if (audience.kind === 'role') await roleMembers(audience.id);
+    else if (audience.kind === 'group') groupIds.push(audience.id);
+    else if (audience.kind === 'user') userIds.push(audience.id);
     else if (audience.kind === 'reporter') reporter = true;
     else if (audience.kind === 'assignee') assignee = true;
     else if (audience.kind === 'project-admins') {
-      const proj = await this.jira.asApp(p`/rest/api/3/project/${issueKey.split('-')[0]}`);
-      if (ok(proj) && proj.body?.lead?.accountId) users.push({ accountId: proj.body.lead.accountId });
+      // The project's admin role (Jira marks it admin: true), else the project lead.
+      const roles = await this.jira.asApp('/rest/api/3/role');
+      const admin = ok(roles) ? (roles.body ?? []).find((r: any) => r.admin === true) ?? (roles.body ?? []).find((r: any) => r.name === 'Administrators') : undefined;
+      if (admin) await roleMembers(String(admin.id));
+      userIds = userIds.filter((u) => u !== from.accountId);
+      sentTo = 'admins';
+      if (!userIds.length && !groupIds.length) {
+        const proj = await this.jira.asApp(p`/rest/api/3/project/${projectKey}`);
+        const lead = ok(proj) ? proj.body?.lead?.accountId : undefined;
+        if (lead) userIds.push(lead);
+        sentTo = 'lead';
+      }
+    }
+    userIds = [...new Set(userIds)].filter((u) => u !== from.accountId);
+    if (!userIds.length && !groupIds.length && !reporter && !assignee) {
+      // Everyone who could be asked is the caller (or the role is empty).
+      if (audience.kind === 'role' || audience.kind === 'user' || audience.kind === 'project-admins') return { via: 'only-you', mentioned: 0, sentTo };
     }
 
     const text = audience.kind === 'project-admins'
       ? why === 'nobody'
-        ? `${fromName} can't find anyone who can "${moveName}" ${issueKey}. Unlatch checked the workflow rule: the roles or groups allowed to make this move have no members in this project. The Unlatch project page lists every move like this.`
-        : `${fromName} is stuck on "${moveName}" for ${issueKey}, and Unlatch can't settle it from the rules alone (another app's rule, or Jira and the rules disagree). Could you take a look?`
-      : `${fromName} needs someone in ${audience.name} to "${moveName}" ${issueKey}. You can make that move; they can't.`;
-    if (users.length || groupIds.length || reporter || assignee) {
-      const n = await this.jira.asUser(p`/rest/api/3/issue/${issueKey}/notify`, {
-        method: 'POST',
-        body: { subject: `${issueKey}: "${moveName}" is waiting for you`, textBody: text, to: { users, groupIds, reporter, assignee } },
-      });
-      if (ok(n)) return 'notify';
-    }
+        ? `${from.name} can't find anyone who can "${moveName}" ${issueKey}. Unlatch checked the workflow rule: the roles or groups allowed to make this move have no members in this project. The Unlatch project page lists every move like this.`
+        : `${from.name} is stuck on "${moveName}" for ${issueKey}, and Unlatch can't settle it from the rules alone (another app's rule, or Jira and the rules disagree). Could you take a look?`
+      : `${from.name} needs someone in ${audience.name} to "${moveName}" ${issueKey}. You can make that move; they can't.`;
+    const n = await this.jira.asUser(p`/rest/api/3/issue/${issueKey}/notify`, {
+      method: 'POST',
+      body: { subject: `${issueKey}: "${moveName}" is waiting for you`, textBody: text, to: { users: userIds.map((accountId) => ({ accountId })), groupIds, reporter, assignee } },
+    });
+    if (ok(n)) return { via: 'notify', mentioned: 0, sentTo };
+
+    const mentions = userIds.slice(0, 10);
+    const lead = audience.kind === 'project-admins'
+      ? why === 'nobody'
+        ? `Nobody in this project can "${moveName}" right now: the roles or groups allowed to make it have no members. Could a project admin look at it?`
+        : `Stuck on "${moveName}": Unlatch can't settle it from the rules alone. Could a project admin take a look?`
+      : `Waiting on ${audience.name} to "${moveName}".`;
+    const content: any[] = [{ type: 'text', text: `${lead} ` }];
+    mentions.forEach((id) => {
+      content.push({ type: 'mention', attrs: { id } });
+      content.push({ type: 'text', text: ' ' });
+    });
+    content.push({ type: 'text', text: '(Sent from Unlatch.)' });
     must(await this.jira.asUser(p`/rest/api/3/issue/${issueKey}/comment`, {
       method: 'POST',
-      body: { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: audience.kind === 'project-admins' ? (why === 'nobody' ? `Nobody in this project can "${moveName}" right now: the roles or groups allowed to make it have no members. A project admin needs to look at it. (Sent from Unlatch.)` : `Stuck on "${moveName}": Unlatch can't settle it from the rules alone. Could a project admin take a look? (Sent from Unlatch.)`) : `Waiting on ${audience.name} to "${moveName}". (Sent from Unlatch.)` }] }] } },
+      body: { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content }] } },
     }));
-    return 'comment';
+    return { via: 'comment', mentioned: mentions.length, sentTo };
   }
 
   async searchUsers(query: string): Promise<{ accountId: string; displayName: string; avatarUrl?: string }[]> {
     const r = must(await this.jira.asUser(p`/rest/api/3/user/search?query=${query}` + '&maxResults=10'));
     return (r ?? []).filter((u: any) => u.accountType === 'atlassian').map((u: any) => ({ accountId: u.accountId, displayName: u.displayName, avatarUrl: u.avatarUrls?.['24x24'] }));
   }
+}
+
+export interface AskResult {
+  /** notify: Jira sent its notification. comment: notify failed, so a comment was posted.
+   *  only-you: nobody but the caller can be asked. */
+  via: 'notify' | 'comment' | 'only-you';
+  /** People @mentioned in the fallback comment. */
+  mentioned: number;
+  /** For "ask a project admin": who it went to. */
+  sentTo?: 'admins' | 'lead';
 }
 
 export const PERMISSION_NAMES: Record<string, string> = {

@@ -89,8 +89,18 @@ export function PracticeCard({ api, host, variant, onFlag }: Props) {
               ? `Create a labelled project with a real approval workflow and ${count} sample items, so you can see Unlatch work without touching real projects. One click removes all of it.`
               : `A labelled project with a real approval workflow: approval by a Finance approvers role, a required due date, a sub-task rule and separation of duties. ${count} sample items. One click removes all of it.`}
           </p>
+          {info.partial && phase === 'idle' && (
+            <p className="card-sub">An earlier try stopped part way. Its workflow and roles are still there: finish it, or remove what was made.</p>
+          )}
           {phase === 'creating' ? (
-            <p className="running" role="status"><Spinner size="small" label="" /> {step ? STEP_TEXT[step] : `Creating ${name}…`} This takes about 20 seconds.</p>
+            <p className="running" role="status"><Spinner size="small" label="" /> {step ? STEP_TEXT[step] : `Creating ${name}…`} It runs in three steps.</p>
+          ) : phase === 'removing' ? (
+            <p className="running" role="status"><Spinner size="small" label="" /> Removing what was made…</p>
+          ) : info.partial ? (
+            <div className="actions">
+              <Button appearance="primary" onClick={create}>Finish setting it up</Button>
+              <Button appearance="subtle" onClick={() => setConfirm(true)}>Remove what was made</Button>
+            </div>
           ) : (
             <div className="actions"><Button appearance="primary" onClick={create}>Create practice project</Button></div>
           )}
@@ -125,7 +135,9 @@ export function PracticeCard({ api, host, variant, onFlag }: Props) {
           <Modal onClose={() => setConfirm(false)} width="small">
             <ModalHeader><ModalTitle appearance="danger">Remove the practice project?</ModalTitle></ModalHeader>
             <ModalBody>
-              <p>This deletes {name}, its {count} items, its workflows and scheme, the Finance approvers (practice) role, and any statuses it created. Nothing else changes.</p>
+              <p>{info.partial
+                ? 'This deletes the practice workflows and scheme, the Finance approvers (practice) and Legal reviewers (practice) roles, and any statuses it created. Nothing else changes.'
+                : `This deletes ${name}, its ${count} items, its workflows and scheme, the Finance approvers (practice) and Legal reviewers (practice) roles, and any statuses it created. Nothing else changes.`}</p>
             </ModalBody>
             <ModalFooter>
               <Button appearance="subtle" onClick={() => setConfirm(false)}>Cancel</Button>

@@ -21,20 +21,27 @@ async function shot(name, query, { width = 1200, height = 1200, act, selector } 
   await ctx.close();
 }
 const which = process.argv[3] || 'all';
+// Items are the practice project's (see src/fixtures/practice.ts), the same ones
+// "Create practice project" makes in Jira.
+const fillDue = async (p) => {
+  await p.getByRole('button', { name: 'Fill Due date' }).click(); await p.waitForTimeout(300);
+  const input = p.locator('.field-stack input[role="combobox"]').first();
+  await input.click(); await p.keyboard.type('1/15/2027'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+};
 const list = {
-  'panel-light': ['module=panel&theme=light&viewer=priya&item=PUR-12', { selector: '.jira-side', act: async (p) => { await p.getByRole('button', { name: 'Why: Approve' }).click(); } }],
-  'panel-dark': ['module=panel&theme=dark&viewer=sam&item=PUR-9', { selector: '.jira-side', act: async (p) => { await p.getByRole('button', { name: 'Fill 2 fields' }).click(); await p.waitForTimeout(500); } }],
-  'panel-subtasks-light': ['module=panel&theme=light&viewer=priya&item=PUR-7', { selector: '.jira-side' }],
-  'panel-fill-light': ['module=panel&theme=light&viewer=priya&item=PUR-16', { selector: '.jira-side', act: async (p) => { await p.getByRole('button', { name: 'Fill Amount' }).click(); await p.waitForTimeout(300); await p.locator('input').first().fill('1840'); } }],
-  'panel-moved-light': ['module=panel&theme=light&viewer=priya&item=PUR-16', { selector: '.jira-side', act: async (p) => { await p.getByRole('button', { name: 'Fill Amount' }).click(); await p.waitForTimeout(300); await p.locator('input').first().fill('1840'); await p.getByRole('button', { name: /Save and/ }).click(); await p.waitForTimeout(1500); } }],
-  'panel-no-oracle-dark': ['module=panel&theme=dark&viewer=priya&item=PUR-12&scenario=no-oracle', { selector: '.jira-side' }],
-  'panel-disagrees-light': ['module=panel&theme=light&viewer=priya&item=PUR-12&scenario=disagrees', { selector: '.jira-side' }],
+  'panel-light': ['module=panel&theme=light&viewer=priya&item=UNLP-1', { selector: '.jira-side', act: async (p) => { await p.getByRole('button', { name: 'Why: Legal sign-off' }).click(); } }],
+  'panel-dark': ['module=panel&theme=dark&viewer=sam&item=UNLP-7', { selector: '.jira-side', act: async (p) => { await p.getByRole('button', { name: 'Why: Withdraw' }).click(); } }],
+  'panel-subtasks-light': ['module=panel&theme=light&viewer=priya&item=UNLP-2', { selector: '.jira-side' }],
+  'panel-fill-light': ['module=panel&theme=light&viewer=priya&item=UNLP-7', { selector: '.jira-side', act: fillDue }],
+  'panel-moved-light': ['module=panel&theme=light&viewer=priya&item=UNLP-7', { selector: '.jira-side', act: async (p) => { await fillDue(p); await p.getByRole('button', { name: /Save and/ }).click(); await p.waitForTimeout(1500); } }],
+  'panel-open-light': ['module=panel&theme=light&viewer=priya&item=UNLP-6', { selector: '.jira-side' }],
+  'panel-no-oracle-dark': ['module=panel&theme=dark&viewer=priya&item=UNLP-1&scenario=no-oracle', { selector: '.jira-side' }],
+  'panel-disagrees-light': ['module=panel&theme=light&viewer=priya&item=UNLP-1&scenario=disagrees', { selector: '.jira-side' }],
   'panel-error-light': ['module=panel&theme=light&scenario=error', { selector: '.jira-side' }],
   'panel-loading-dark': ['module=panel&theme=dark&scenario=loading', { selector: '.jira-side' }],
-  'panel-empty-light': ['module=panel&theme=light&item=PUR-3', { selector: '.jira-side' }],
   'project-light': ['module=project&theme=light', { width: 1280, height: 1000, act: async (p) => {
     await p.locator('#seeas-person').click(); await p.keyboard.type('Dana'); await p.waitForTimeout(700); await p.keyboard.press('Enter');
-    await p.locator('#seeas-key').fill('PUR-12'); await p.getByRole('button', { name: 'Show moves' }).click(); await p.waitForTimeout(800);
+    await p.locator('#seeas-key').fill('UNLP-1'); await p.getByRole('button', { name: 'Show moves' }).click(); await p.waitForTimeout(800);
   } }],
   'project-dark': ['module=project&theme=dark', { width: 1280, height: 1000 }],
   'admin-light': ['module=admin&theme=light', { width: 1000, height: 900 }],

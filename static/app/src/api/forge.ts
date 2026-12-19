@@ -1,4 +1,4 @@
-// The real bridge: every call goes to a Forge resolver function (see CONTRACT.md).
+// The real bridge: every call goes to a Forge resolver function (the resolvers are in src/index.ts).
 
 import { events, invoke, rovo, router, view } from '@forge/bridge';
 import type { AppContext, Host, ModuleKind, PracticeInfo, PracticeStep, Result, UnlatchApi } from './types';
@@ -24,6 +24,7 @@ export const forgeApi: UnlatchApi = {
   askAudience: (p) => call('askAudience', p as unknown as Record<string, unknown>),
   getAudit: (p) => call('getAudit', p),
   searchUsers: (p) => call('searchUsers', p),
+  getProjectAccess: (p) => call('getProjectAccess', p),
   getSettings: () => call('getSettings'),
   saveSettings: (p) => call('saveSettings', p),
   practiceStatus: () => call('practiceStatus'),

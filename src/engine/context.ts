@@ -48,6 +48,11 @@ export class EvalContext {
     return this.viewer.permissions[key] === true;
   }
 
+  /** False when Jira didn't answer for this permission key (an app's key, or one removed). */
+  permissionKnown(key: string): boolean {
+    return typeof this.viewer.permissions[key] === 'boolean';
+  }
+
   /** Members are only exposed when the admin has opted in. */
   private exposeMembers(members?: Member[]): Member[] | undefined {
     return this.settings.showNames ? members : undefined;
