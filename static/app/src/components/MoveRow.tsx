@@ -163,7 +163,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
     if (move.state === 'checked-on-submit') {
       if (!fixes.length) return <p className="helper flush">Jira checks this when you move the item.</p>;
       if (filling) return null; // the form renders below
-      const label = fixes.length > 1 ? `Fill ${fixes.length} fields` : `${fixes[0].type === 'change-field' ? 'Change' : 'Fill'} ${fixes[0].fieldName}`;
+      const label = fixes.length > 1 ? `${fixes.some((f) => f.type === 'change-field') ? 'Fix' : 'Fill'} ${fixes.length} fields` : `${fixes[0].type === 'change-field' ? 'Change' : 'Fill'} ${fixes[0].fieldName}`;
       return (
         <div className="actions">
           <Button ref={fillBtnRef} isDisabled={inert} aria-expanded={false} aria-controls={bodyId} onClick={() => { setFilling(true); setRejected(null); }}>{label}</Button>
@@ -268,7 +268,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
             api={api}
             issueKey={verdict.issueKey}
             moveName={move.name}
-            fields={fixes}
+            fields={fixes.map((f) => ({ ...f, hint: speakAs(move.reasons.find((r) => r.passed === false && r.fix && 'fieldId' in r.fix && r.fix.fieldId === f.fieldId)?.sentence ?? '') || undefined }))}
             busy={running}
             onSubmit={run}
             onCancel={() => { setFilling(false); setRejected(null); setTimeout(() => fillBtnRef.current?.focus(), 0); }}

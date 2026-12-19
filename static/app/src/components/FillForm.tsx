@@ -13,7 +13,7 @@ import { saveAndLabel } from '../lib/rows';
 import { Icon } from './Glyphs';
 
 /** A field fix from the engine; change-field has no schema type, so fieldType is optional here. */
-export type FieldFix = { type: 'fill-field' | 'change-field'; fieldId: string; fieldName: string; fieldType?: string };
+export type FieldFix = { type: 'fill-field' | 'change-field'; fieldId: string; fieldName: string; fieldType?: string; /** The rule's own sentence, shown under the field. */ hint?: string };
 export interface ShapedField { fieldId: string; fieldName: string; value: import('../api/types').FieldValue; shown: string }
 
 interface Props {
@@ -177,7 +177,7 @@ export function FillForm({ api, issueKey, moveName, fields, busy, onSubmit, onCa
             {err ? (
               <p className="field-error" id={errId}><Icon name="error" />{err}</p>
             ) : (
-              k !== 'unsupported' && <p className="helper">Jira checks this field when you move the item.</p>
+              k !== 'unsupported' && <p className="helper">{f.type === 'change-field' && f.hint ? f.hint : 'Jira checks this field when you move the item.'}</p>
             )}
           </div>
         );

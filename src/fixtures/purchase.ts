@@ -72,7 +72,7 @@ export const purchaseWorkflow: WorkflowModel = {
       conditions: { operation: 'ALL', conditions: [{ ruleKey: 'system:restrict-issue-transition', parameters: { roleIds: ROLE.buyers, accountIds: 'allow-assignee' } }] },
       validators: [
         { ruleKey: 'system:validate-field-value', parameters: { ruleType: 'fieldRequired', fieldsRequired: F.costCentre, ignoreContext: 'false', errorMessage: 'Finance needs a cost centre before anything goes out.' } },
-        { ruleKey: 'system:validate-field-value', parameters: { ruleType: 'fieldMatchesRegularExpression', fieldKey: F.poNumber, regexp: '^PO-\\d{5}$', errorMessage: 'PO number looks like PO-12345.' } },
+        { ruleKey: 'system:validate-field-value', parameters: { ruleType: 'fieldMatchesRegularExpression', fieldKey: F.poNumber, regexp: '^PO-\\d{5}$', errorMessage: 'PO number must look like PO-12345.' } },
       ],
       screenFieldIds: [F.poNumber],
     },

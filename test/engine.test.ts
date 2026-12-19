@@ -102,7 +102,7 @@ describe('validators make a move checked-on-submit, with a fix', () => {
     const failing = m.reasons.filter((r) => r.passed === false);
     expect(failing.map((r) => r.sentence)).toEqual([
       'Cost centre has to be filled in for this move.',
-      'PO number looks like PO-12345.',
+      'PO number must look like PO-12345.',
     ]);
     expect(failing[0].fix).toEqual({ type: 'fill-field', fieldId: F.costCentre, fieldName: 'Cost centre', fieldType: 'option' });
     expect(failing[0].detail).toBe('Your admin\'s message: "Finance needs a cost centre before anything goes out."');
