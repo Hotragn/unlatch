@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateIssue } from '../src/engine/evaluate';
 import { auditProject } from '../src/engine/audit';
+import { planMove } from '../src/engine/agent';
 import { PEOPLE, ROLE, practiceDirectory, practiceItems, practiceViewer, practiceWorkflow, subtaskWorkflow, workflowFor } from '../src/fixtures/practice';
 
 const priya = practiceViewer(PEOPLE.priya, [ROLE.members]);
@@ -64,5 +65,32 @@ describe('practice project', () => {
     const problems = audit.doors.map((d) => `${d.name}:${d.problem}`).sort();
     expect(problems).toContain('Legal sign-off:empty-audience');
     expect(problems.some((p) => p.includes('separation-solo'))).toBe(false);
+  });
+
+  describe('make-move pre-flight', () => {
+    const types = { duedate: 'date', description: 'string' };
+    it('never attempts a move the rules hide, and returns the reasons', () => {
+      const plan = planMove(verdict('UNLP-1', sam), 'Approve', {}, types);
+      expect(plan.kind).toBe('blocked');
+      if (plan.kind === 'blocked') expect(plan.answer.moves[0].why[0]).toBe('Only the Finance approvers (practice) role can make this move.');
+    });
+    it('asks for a missing field, then goes ahead once it is given', () => {
+      const first = planMove(verdict('UNLP-7'), 'send for approval', {}, types);
+      expect(first).toMatchObject({ kind: 'blocked', missing: [{ fieldId: 'duedate', name: 'Due date' }] });
+      expect(planMove(verdict('UNLP-7'), 'Send for approval', { duedate: '15 Jan' }, types)).toMatchObject({ kind: 'blocked', problems: ['Due date needs a date like 2027-01-15.'] });
+      expect(planMove(verdict('UNLP-7'), 'Awaiting approval', { duedate: '2027-01-15' }, types)).toMatchObject({ kind: 'go', fields: { duedate: '2027-01-15' } });
+    });
+    it('does not let a field value get past a hiding rule', () => {
+      // Laptops: open sub-tasks hide the move, so a due date alone doesn't make it.
+      expect(planMove(verdict('UNLP-2'), 'Send for approval', { duedate: '2027-01-15' }, types).kind).toBe('blocked');
+    });
+    it('accepts a unique partial name, never an ambiguous one', () => {
+      expect(planMove(verdict('UNLP-6'), 'review', {}, types)).toMatchObject({ kind: 'go', move: { name: 'Start review' } });
+      // "approv" matches Approve and Legal sign-off (to Approved): refuse to pick.
+      expect(planMove(verdict('UNLP-1', dana), 'approv', {}, types).kind).toBe('no-such-move');
+    });
+    it('lists the real moves when the name is wrong', () => {
+      expect(planMove(verdict('UNLP-6'), 'Approve', {}, types)).toEqual({ kind: 'no-such-move', moves: ['Start review (to In review)', 'Withdraw (to Rejected)'] });
+    });
   });
 });

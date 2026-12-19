@@ -5,7 +5,7 @@ import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import { JiraError, JiraGateway, type JiraResponse, type Requester } from './jira/gateway';
 import { PracticeProject, type PracticeRecord, type PracticeStore } from './jira/practice';
-import { toAgentAnswer } from './engine/agent';
+import { planMove, toAgentAnswer } from './engine/agent';
 import type { Settings } from './engine/types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -186,15 +186,65 @@ export const handler = resolver.getDefinitions();
  * Rovo action `explain-blockers`. Runs as the person talking to the agent, so the answer is
  * about their own access, verified by Jira where possible.
  */
+async function askingAccount(payload: any, context?: any): Promise<string> {
+  let accountId: string | undefined = context?.principal?.accountId ?? payload?.context?.accountId ?? context?.accountId;
+  if (!accountId) {
+    const me = await forgeRequester.asUser('/rest/api/3/myself');
+    accountId = me.body?.accountId;
+  }
+  if (!accountId) throw new JiraError(401, 'Unlatch couldn\'t tell who is asking.', 'NO_USER');
+  return accountId;
+}
+
+/**
+ * Rovo action make-move (UPDATE). Checks the move with the same engine first and only asks
+ * Jira to make it when the rules allow it, so the agent never fires a move that is bound to
+ * fail. Runs as the person chatting, so Jira's own permissions still apply.
+ */
+export async function makeMove(payload: any, context?: any) {
+  try {
+    const key = issueKey(payload?.issueKey ?? payload?.inputs?.issueKey);
+    const move = String(payload?.move ?? payload?.inputs?.move ?? '').trim();
+    if (!move) throw new JiraError(400, 'Say which move to make, for example "Send for approval".', 'NO_MOVE');
+    let provided: Record<string, unknown> = {};
+    const rawFields = payload?.fields ?? payload?.inputs?.fields;
+    if (rawFields) {
+      try { provided = typeof rawFields === 'string' ? JSON.parse(rawFields) : rawFields; } catch { throw new JiraError(400, 'fields has to be a JSON object of field id to value.', 'BAD_FIELDS'); }
+      if (!provided || typeof provided !== 'object' || Array.isArray(provided)) throw new JiraError(400, 'fields has to be a JSON object of field id to value.', 'BAD_FIELDS');
+    }
+    const accountId = await askingAccount(payload, context);
+    const g = gw();
+    const verdict = await g.verdict({ issueKey: key, accountId, settings: await getSettings() });
+    const types = Object.fromEntries(Object.entries(await g.fields()).map(([id, f]) => [id, f.type]));
+    const plan = planMove(verdict, move, provided, types);
+    if (plan.kind === 'no-such-move') {
+      return { made: false, issueKey: key, status: verdict.status.name, reason: `There's no move called "${move}" out of ${verdict.status.name}.`, movesFromHere: plan.moves };
+    }
+    if (plan.kind === 'blocked') {
+      return {
+        made: false, issueKey: key, status: verdict.status.name, move: plan.move.name,
+        reason: plan.missing.length ? 'This move needs fields filled first. Ask the person for them, then call make-move again with fields.' : plan.problems.length ? plan.problems.join(' ') : 'The rules on this move don\'t let this person make it, so Unlatch didn\'t try.',
+        needs: plan.missing,
+        explanation: plan.answer,
+      };
+    }
+    try {
+      for (const [fieldId, value] of Object.entries(plan.fields)) await g.fillField(key, fieldId, value);
+      await g.transition(key, plan.move.transitionId);
+    } catch (err) {
+      const e = err as JiraError;
+      return { made: false, issueKey: key, move: plan.move.name, reason: `Jira didn't make the move: ${e.message ?? 'unknown error'}`, savedFields: Object.keys(plan.fields) };
+    }
+    return { made: true, issueKey: key, move: plan.move.name, from: verdict.status.name, to: plan.move.toStatus.name, savedFields: Object.keys(plan.fields) };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 export async function explainBlockers(payload: any, context?: any) {
   try {
     const key = issueKey(payload?.issueKey ?? payload?.inputs?.issueKey);
-    let accountId: string | undefined = context?.principal?.accountId ?? payload?.context?.accountId ?? context?.accountId;
-    if (!accountId) {
-      const me = await forgeRequester.asUser('/rest/api/3/myself');
-      accountId = me.body?.accountId;
-    }
-    if (!accountId) throw new JiraError(401, 'Unlatch couldn\'t tell who is asking.', 'NO_USER');
+    const accountId = await askingAccount(payload, context);
     const verdict = await gw().verdict({ issueKey: key, accountId, settings: await getSettings() });
     return toAgentAnswer(verdict, payload?.targetStatus ?? payload?.inputs?.targetStatus);
   } catch (err) {

@@ -140,7 +140,7 @@ export function mapOracle(res: Json): OracleTransition[] {
 /** GET /rest/api/3/field -> field directory. */
 export function mapFields(res: Json[]): Record<string, FieldInfo> {
   const out: Record<string, FieldInfo> = {};
-  for (const f of res ?? []) out[f.id] = { id: f.id, name: f.name, type: f.schema?.type, items: f.schema?.items };
+  for (const f of res ?? []) out[f.id] = { id: f.id, name: f.name, type: f.schema?.type, items: f.schema?.items, ...(f.schema?.custom ? { custom: f.schema.custom } : {}) };
   return out;
 }
 
@@ -192,4 +192,18 @@ export function jiraError(body: Json, status: number): string {
   if (status === 401 || status === 403) return 'Unlatch doesn\'t have access to this. Ask your Jira admin to check the app\'s permissions.';
   if (status === 404) return 'Jira couldn\'t find that item, or you can\'t see it.';
   return `Jira answered ${status}.`;
+}
+
+/** Fields that REST v3 stores as rich text (Atlassian Document Format), not plain strings. */
+export function isRichText(fieldId: string, field?: { custom?: string }): boolean {
+  return fieldId === 'description' || fieldId === 'environment' || !!field?.custom?.endsWith(':textarea');
+}
+
+/** Plain text as an ADF document: one paragraph per line. */
+export function textToAdf(text: string): Json {
+  const lines = text.split(/\r?\n/);
+  return {
+    type: 'doc', version: 1,
+    content: lines.map((line) => (line ? { type: 'paragraph', content: [{ type: 'text', text: line }] } : { type: 'paragraph', content: [] })),
+  };
 }

@@ -62,6 +62,8 @@ export interface FieldInfo {
   /** Jira schema type: string, number, date, datetime, user, array, option, group, ... */
   type?: string;
   items?: string;
+  /** Jira's custom type key for custom fields, e.g. ...customfieldtypes:textarea. */
+  custom?: string;
 }
 
 export interface IssueSnapshot {

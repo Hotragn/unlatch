@@ -48,7 +48,10 @@ If nobody can make a move at all, for example because the only role allowed has 
 - **See as.** Shows any person's view of an item, labelled "Computed from your rules".
 - **Practice project.** For Jira admins. One click creates "Purchase requests (practice)": a workflow with a Finance approvers role, separation of duties, a sub-task rule, a required due date, an empty Legal reviewers role, and 7 sample items. You can then try Unlatch on a site whose own workflows have no rules. Unlatch adds up to two other people on your site to the Finance approvers role, so the approval has someone to ask. Removal deletes exactly what it created.
 
-**For Rovo**: an Unlatch agent, an `explain-blockers` GET action and a skill. Ask "Why can't I approve UNLP-1?" in Rovo chat and the agent answers from the same engine, with the same labels. It never names role members, because the action never returns them.
+**For Rovo**: an Unlatch agent, two actions and a skill.
+- `explain-blockers` (GET). Ask "Why can't I approve UNLP-1?" in Rovo chat and the agent answers from the same engine, with the same labels. It never names role members, because the action never returns them.
+- `make-move` (UPDATE). Ask "Send UNLP-7 for approval". The agent confirms with you, then the action checks the move against the rules before it touches Jira. If a rule hides the move, nothing changes and you get the reasons. If the move only needs a field, the agent asks you for the value, saves it, and makes the move. Rovo has an open report that it can't move items whose move has a field validator ([ROVO-419](https://jira.atlassian.com/browse/ROVO-419)), and a request for agents to check before they act ([JRACLOUD-98947](https://jira.atlassian.com/browse/JRACLOUD-98947)). This action is that check, for workflow moves.
+- The skill packages both actions, so other Rovo agents can use them.
 
 | Project page: audit and See as | Panel in dark mode, filling two fields |
 |---|---|
@@ -82,10 +85,10 @@ Oracle merge
   • agree → "Verified by Jira"; disagree → Jira wins, and the panel says so
       │
       ▼
-Issue panel · project page · Rovo action
+Issue panel · project page · Rovo actions
 ```
 
-The engine is pure and deterministic, so the panel, the audit, the Rovo action, the tests and the evaluation all run the same code.
+The engine is pure and deterministic, so the panel, the audit, the Rovo actions, the tests and the evaluation all run the same code.
 
 ### Rules Unlatch reads
 
@@ -127,7 +130,7 @@ The reference model is a second, smaller implementation of the common rules. It 
 
 **Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
 
-**Tests**: 65 backend tests (`npm test`) and 25 UI tests (`npm run test:ui`):
+**Tests**: 72 backend tests (`npm test`) and 25 UI tests (`npm run test:ui`):
 - every system rule,
 - the ALL and ANY logic,
 - the oracle merge,
@@ -136,7 +139,9 @@ The reference model is a second, smaller implementation of the common rules. It 
 - the gateway against a fake Jira: verified, See as and unavailable-oracle paths, ask with notify and the comment fallback,
 - the practice project: its workflow (built by the same code that sends it to Jira), its create and remove steps, and retries after a half-finished build,
 - the panel's wording helpers, including See as,
-- the resolvers through the real Forge handler: key validation, admin-only actions, error messages, and the Rovo action's identity fallback.
+- the `make-move` pre-flight: hidden moves are never attempted, missing fields are asked for, bad values are refused,
+- rich-text fields (Description) are sent as documents, as REST v3 requires,
+- the resolvers through the real Forge handler: key validation, admin-only actions, error messages, and the Rovo actions' input checks and identity fallback.
 
 ## Try it
 
@@ -160,11 +165,11 @@ The reference model is a second, smaller implementation of the common rules. It 
 manifest.yml            Forge modules: issue context panel, project page, admin page, Rovo agent, action, skill
 src/engine/             rule engine, evaluation, audit, Rovo answer (pure)
 src/jira/               REST mappers, gateway, practice project
-src/index.ts            resolvers and the Rovo action handler
+src/index.ts            resolvers and the Rovo action handlers
 src/fixtures/           practice.ts: the practice project as sample data (preview, screenshots, tests)
                         purchase.ts: a larger sample with custom fields (engine tests)
 static/app/             Custom UI (React, Atlassian Design System tokens)
-skills/explain-blockers Rovo skill
+skills/explain-blockers Rovo skill (uses both actions)
 resource/agent/         agent prompt
 eval/                   offline and live evaluation
 design/                 logo, tokens, contrast measurements, screen specs

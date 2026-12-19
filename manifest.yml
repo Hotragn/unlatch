@@ -37,6 +37,7 @@ modules:
         - What do I need to fill in before this can move on?
       actions:
         - explain-blockers
+        - make-move
       skills:
         - explain-blockers-skill
   rovo:skill:
@@ -46,6 +47,7 @@ modules:
       dependencies:
         tools:
           - explain-blockers
+          - make-move
   action:
     - key: explain-blockers
       name: Explain what blocks a work item
@@ -63,11 +65,34 @@ modules:
           type: string
           required: false
           description: Optional. The status or move the person is asking about, for example Approved.
+    - key: make-move
+      name: Make a move on a work item
+      function: make-move-fn
+      actionVerb: UPDATE
+      description: Makes one move on a Jira work item for the person chatting, after checking the workflow rules first. If the rules block it, nothing is changed and the reasons come back. Can fill required fields first. Ask the person to confirm before calling.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The key of the work item, for example UNLP-7.
+        move:
+          title: Move
+          type: string
+          required: true
+          description: The move's name or the status to move to, for example Send for approval.
+        fields:
+          title: Fields to fill first
+          type: string
+          required: false
+          description: 'Optional JSON object of field id to value, using the field ids explain-blockers returns, for example {"duedate": "2027-01-15"}.'
   function:
     - key: resolver
       handler: index.handler
     - key: explain-blockers-fn
       handler: index.explainBlockers
+    - key: make-move-fn
+      handler: index.makeMove
 resources:
   - key: main
     path: static/app/build

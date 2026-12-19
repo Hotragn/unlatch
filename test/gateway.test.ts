@@ -150,6 +150,21 @@ describe('gateway.verdict end to end against a fake Jira', () => {
     expect(out).toEqual({ TRANSITION_ISSUES: true });
   });
 
+  it('sends Description and multi-line custom fields as a document, other text as text', async () => {
+    const jira = new FakeJira({
+      'GET /rest/api/3/field': () => ({ status: 200, body: [{ id: 'customfield_1', name: 'Notes', schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textarea' } }, { id: 'customfield_2', name: 'PO', schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } }] }),
+      'PUT /rest/api/3/issue/UNLP-1': () => ({ status: 204, body: undefined }),
+    });
+    const g = new JiraGateway(jira);
+    await g.fillField('UNLP-1', 'description', 'Supplier: Ergo Works\nCost centre FIN-204');
+    await g.fillField('UNLP-1', 'customfield_1', 'note');
+    await g.fillField('UNLP-1', 'customfield_2', 'PO-12345');
+    const bodies = jira.calls.filter((c) => c.method === 'PUT').map((c) => (c.body as any).fields);
+    expect(bodies[0].description).toMatchObject({ type: 'doc', version: 1, content: [{ type: 'paragraph' }, { type: 'paragraph' }] });
+    expect(bodies[1].customfield_1.type).toBe('doc');
+    expect(bodies[2].customfield_2).toBe('PO-12345');
+  });
+
   it('reports an unavailable oracle honestly', async () => {
     const jira = new FakeJira({ ...routes, 'GET /rest/api/3/issue/PUR-12/transitions': () => ({ status: 500, body: {} }) });
     const v = await new JiraGateway(jira).verdict({ issueKey: 'PUR-12', accountId: 'u-priya', settings: { showNames: false } });

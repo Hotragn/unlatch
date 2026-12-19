@@ -94,4 +94,12 @@ describe('resolvers through the real Forge handler', () => {
     expect(r).toEqual({ ok: false, error: { code: 'JIRA_404', message: 'Issue does not exist or you do not have permission to see it.' } });
     expect(calls[0]).toMatchObject({ who: 'user', path: '/rest/api/3/myself' });
   });
+
+  it('make-move checks its inputs before calling Jira', async () => {
+    const m = await load();
+    expect(await m.makeMove({ issueKey: 'UNLP-7' }, {})).toMatchObject({ ok: false, error: { code: 'NO_MOVE' } });
+    expect(await m.makeMove({ issueKey: 'UNLP-7', move: 'Send for approval', fields: '{not json' }, {})).toMatchObject({ ok: false, error: { code: 'BAD_FIELDS' } });
+    expect(await m.makeMove({ issueKey: 'UNLP 7', move: 'x' }, {})).toMatchObject({ ok: false, error: { code: 'BAD_KEY' } });
+    expect(calls).toHaveLength(0);
+  });
 });

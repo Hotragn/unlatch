@@ -9,7 +9,7 @@ import { evaluateIssue } from '../engine/evaluate';
 import { auditProject } from '../engine/audit';
 import type { AuditResult } from '../engine/types';
 import { RuleRegistry } from '../engine/rules';
-import { jiraError, mapFields, mapIssue, mapOracle, mapRoleActors, mapWorkflows, referencedAudiences, screenIdOf } from './mappers';
+import { isRichText, jiraError, mapFields, textToAdf, mapIssue, mapOracle, mapRoleActors, mapWorkflows, referencedAudiences, screenIdOf } from './mappers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface JiraResponse { status: number; body: any }
@@ -310,7 +310,13 @@ export class JiraGateway {
   }
 
   async fillField(issueKey: string, fieldId: string, value: unknown): Promise<void> {
-    must(await this.jira.asUser(p`/rest/api/3/issue/${issueKey}`, { method: 'PUT', body: { fields: { [fieldId]: value } } }));
+    // REST v3 wants rich-text fields (Description, multi-line text) as a document, not a string.
+    let v = value;
+    if (typeof value === 'string' && (fieldId === 'description' || fieldId === 'environment' || fieldId.startsWith('customfield_'))) {
+      const field = fieldId.startsWith('customfield_') ? (await this.fields())[fieldId] : undefined;
+      if (isRichText(fieldId, field)) v = textToAdf(value);
+    }
+    must(await this.jira.asUser(p`/rest/api/3/issue/${issueKey}`, { method: 'PUT', body: { fields: { [fieldId]: v } } }));
   }
 
   async transition(issueKey: string, transitionId: string, fields?: Record<string, unknown>): Promise<void> {
