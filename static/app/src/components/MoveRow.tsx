@@ -105,7 +105,9 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
       const who = a.kind === 'project-admins' ? (st.sentTo === 'lead' ? 'the project lead' : 'the project admins')
         : a.kind === 'assignee' ? 'the assignee' : a.kind === 'reporter' ? 'the reporter' : a.name;
       const text = st.via === 'only-you'
-        ? `You’re the only person in ${who}, so there’s nobody else to ask.`
+        ? a.kind === 'project-admins'
+          ? 'You’re the only admin of this project, so there’s nobody else to tell. Add someone to the role that can make this move to open it.'
+          : `You’re the only person in ${who}, so there’s nobody else to ask.`
         : st.via === 'comment'
           ? st.mentioned > 0
             ? `Jira didn’t send its email, so Unlatch posted a comment that mentions ${who}.`
@@ -303,7 +305,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
             {move.screenAsks?.length && move.state !== 'available' ? <p className="note">Jira’s screen for this move asks for {move.screenAsks.join(', ')}.</p> : null}
             {rovo && !readOnly && move.state !== 'available' && (
               <div className="actions">
-                <Button appearance="subtle" onClick={() => host.openRovo(prompt)}>Explain with Rovo</Button>
+                <Button onClick={() => host.openRovo(prompt)}>Ask the Unlatch agent</Button>
               </div>
             )}
             <div className="move-foot">

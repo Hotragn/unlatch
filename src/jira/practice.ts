@@ -25,6 +25,8 @@ export interface PracticeRecord {
   workflowNames?: { main: string; sub: string };
   /** Seed items already made, by name, so a retried 'items' step resumes instead of repeating. */
   seeded?: Record<string, string>;
+  /** False when Jira refused the reporter rule and Withdraw was built for project admins only. */
+  reporterRule?: boolean;
   /** True once every step finished. */
   ready?: boolean;
 }
@@ -270,8 +272,9 @@ export class PracticeProject {
             return r;
           };
           let first = await create(true);
+          rec.reporterRule = true;
           // Atlassian documents the reporter rule as team-managed only; a 400 may be that.
-          if (first.status === 400) first = await create(false);
+          if (first.status === 400) { first = await create(false); rec.reporterRule = false; }
           const wf = await must('Creating the workflow', Promise.resolve(first));
           rec.workflowIds = (wf?.workflows ?? []).map((w: any) => String(w.id));
           await save();

@@ -36,7 +36,7 @@ function fromUrl(): State {
   return {
     module: pick('module', ['panel', 'project', 'admin'] as const, 'panel'),
     theme: pick('theme', ['light', 'dark'] as const, matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
-    viewer: pick('viewer', ['priya', 'dana', 'sam'] as const, 'priya'),
+    viewer: pick('viewer', ['priya', 'dana', 'sam', 'alex'] as const, 'priya'),
     item: pick('item', PREVIEW_ITEMS, 'UNLP-1'),
     scenario: pick('scenario', ['live', 'no-oracle', 'disagrees', 'loading', 'error'] as const, 'live'),
   };

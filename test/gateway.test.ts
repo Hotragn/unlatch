@@ -254,7 +254,7 @@ describe('practice project', () => {
     });
     const pp = new PracticeProject(jira, store);
     await pp.step('setup', 'me');
-    expect(stored).toMatchObject({ roleId: '10500', legalRoleId: '10501', workflowIds: ['w1', 'w2'], workflowSchemeId: '77', subTypeId: '10003' });
+    expect(stored).toMatchObject({ roleId: '10500', legalRoleId: '10501', workflowIds: ['w1', 'w2'], workflowSchemeId: '77', subTypeId: '10003', reporterRule: true });
     const created = jira.calls.find((c) => c.path === '/rest/api/3/workflows/create')!.body as any;
     expect(created.workflows[0].transitions.some((t: any) => t.name === 'Legal sign-off')).toBe(true);
     expect(stored!.createdStatusIds).toHaveLength(9);

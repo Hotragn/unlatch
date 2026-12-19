@@ -88,6 +88,7 @@ export function PracticeCard({ api, host, variant, onFlag }: Props) {
             {variant === 'admin'
               ? `Create a labelled project with a real approval workflow and ${count} sample items, so you can see Unlatch work without touching real projects. One click removes all of it.`
               : `A labelled project with a real approval workflow: approval by a Finance approvers role, a required due date, a sub-task rule and separation of duties. ${count} sample items. One click removes all of it.`}
+            {' '}It adds up to two other people on this site to the Finance approvers (practice) role, so the approval has someone to ask; they may get Jira notifications when you try “Ask”.
           </p>
           {info.partial && phase === 'idle' && (
             <p className="card-sub">An earlier try stopped part way. Its workflow and roles are still there: finish it, or remove what was made.</p>
@@ -114,6 +115,7 @@ export function PracticeCard({ api, host, variant, onFlag }: Props) {
           </p>
           <p className="card-sub">
             {info.createdAt ? `Created ${shortDate(info.createdAt)}. ` : ''}Everything it made is labelled practice.
+            {info.withdrawBy === 'project-admins' ? ' Jira didn’t accept the reporter rule on this site, so only project admins can Withdraw.' : ''}
           </p>
           {phase === 'creating' && <p className="running" role="status"><Spinner size="small" label="" /> {step ? STEP_TEXT[step] : 'Finishing…'}</p>}
           {phase === 'removing' ? (

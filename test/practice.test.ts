@@ -63,8 +63,13 @@ describe('practice project', () => {
     for (const i of Object.values(items)) (issuesInStatus[i.statusId] ??= []).push(i.key);
     const audit = auditProject({ projectKey: 'UNLP', workflows: [practiceWorkflow, subtaskWorkflow], directory: practiceDirectory, issuesInStatus });
     const problems = audit.doors.map((d) => `${d.name}:${d.problem}`).sort();
+    // What the live audit shows on a fresh practice project (the gateway marks screenless moves).
     expect(problems).toContain('Legal sign-off:empty-audience');
-    expect(problems.some((p) => p.includes('separation-solo'))).toBe(false);
+    const withFields = auditProject({ projectKey: 'UNLP', workflows: [practiceWorkflow, subtaskWorkflow], directory: practiceDirectory, issuesInStatus, issueFields: Object.fromEntries(Object.values(items).map((i) => [i.key, i.fields])) });
+    expect(withFields.doors.map((d) => `${d.name}:${d.problem}`).sort()).toEqual(['Legal sign-off:empty-audience', 'Send for approval:field-not-on-screen']);
+    // Only items in In review with no due date: the laptops and the toner.
+    expect(withFields.doors.find((d) => d.problem === 'field-not-on-screen')?.stuckIssueKeys.sort()).toEqual(['UNLP-2', 'UNLP-7']);
+    expect(withFields.doors.find((d) => d.problem === 'empty-audience')?.stuckIssueKeys).toEqual(['UNLP-1']);
   });
 
   describe('make-move pre-flight', () => {

@@ -34,6 +34,8 @@ export interface PracticeInfo {
   nextStep?: PracticeStep;
   /** Some pieces were made but there is no project yet: finish it, or remove what was made. */
   partial?: boolean;
+  /** Who can Withdraw as built: Jira may refuse the reporter rule on company-managed projects. */
+  withdrawBy?: 'reporter-or-admin' | 'project-admins';
   /** Optional, shown when the resolver sends it. */
   createdAt?: string;
 }

@@ -151,6 +151,8 @@ function practiceView(rec?: PracticeRecord) {
     // Built in part, with no project yet: the card offers "finish" and "remove what was made".
     partial: !rec.projectId,
     ready: !!rec.ready,
+    // Who can Withdraw, as built: the reporter or a project admin, or project admins only.
+    withdrawBy: rec.reporterRule === false ? 'project-admins' : 'reporter-or-admin',
     projectKey: rec.projectKey || undefined,
     projectName: rec.projectName,
     issueCount: rec.issueKeys.length,

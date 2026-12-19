@@ -39,13 +39,13 @@ const list = {
   'panel-disagrees-light': ['module=panel&theme=light&viewer=priya&item=UNLP-1&scenario=disagrees', { selector: '.jira-side' }],
   'panel-error-light': ['module=panel&theme=light&scenario=error', { selector: '.jira-side' }],
   'panel-loading-dark': ['module=panel&theme=dark&scenario=loading', { selector: '.jira-side' }],
-  'project-light': ['module=project&theme=light', { width: 1280, height: 1000, act: async (p) => {
+  'project-light': ['module=project&theme=light&viewer=alex', { width: 1280, height: 1000, act: async (p) => {
     await p.locator('#seeas-person').click(); await p.keyboard.type('Dana'); await p.waitForTimeout(700); await p.keyboard.press('Enter');
     await p.locator('#seeas-key').fill('UNLP-1'); await p.getByRole('button', { name: 'Show moves' }).click(); await p.waitForTimeout(800);
   } }],
-  'project-dark': ['module=project&theme=dark', { width: 1280, height: 1000 }],
-  'admin-light': ['module=admin&theme=light', { width: 1000, height: 900 }],
-  'admin-dark': ['module=admin&theme=dark', { width: 1000, height: 900 }],
+  'project-dark': ['module=project&theme=dark&viewer=alex', { width: 1280, height: 1000 }],
+  'admin-light': ['module=admin&theme=light&viewer=alex', { width: 1000, height: 900 }],
+  'admin-dark': ['module=admin&theme=dark&viewer=alex', { width: 1000, height: 900 }],
 };
 for (const [name, [q, o]] of Object.entries(list)) {
   if (which !== 'all' && !which.split(',').includes(name)) continue;

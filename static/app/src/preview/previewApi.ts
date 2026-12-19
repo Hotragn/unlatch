@@ -11,13 +11,20 @@ import type { Audience, IssueSnapshot, OracleTransition, Viewer } from '@engine/
 import { PEOPLE, ROLE, practiceDirectory, practiceItems, practiceViewer as makeViewer, practiceWorkflow, subtaskWorkflow, workflowFor } from '@fixtures/practice';
 import type { Host, PracticeInfo, Result, UnlatchApi } from '../api/types';
 
-export type PreviewViewer = 'priya' | 'dana' | 'sam';
+export type PreviewViewer = 'priya' | 'dana' | 'sam' | 'alex';
 export type PreviewScenario = 'live' | 'loading' | 'no-oracle' | 'disagrees' | 'error';
 
 export const VIEWERS: Record<PreviewViewer, { label: string; build: () => Viewer }> = {
   priya: { label: 'Priya Raman, requester', build: () => makeViewer(PEOPLE.priya, [ROLE.members]) },
   dana: { label: 'Dana Okafor, Finance approver', build: () => makeViewer(PEOPLE.dana, [ROLE.approvers, ROLE.members]) },
   sam: { label: 'Sam Ortiz, team member', build: () => makeViewer(PEOPLE.sam, [ROLE.members]) },
+  alex: {
+    label: 'Alex Chen, project admin',
+    build: () => {
+      const v = makeViewer(PEOPLE.alex, [ROLE.members]);
+      return { ...v, permissions: { ...v.permissions, ADMINISTER_PROJECTS: true } };
+    },
+  },
 };
 
 function seed(): Record<string, IssueSnapshot> {
@@ -34,7 +41,8 @@ export class PreviewStore {
   viewer: PreviewViewer = 'priya';
   scenario: PreviewScenario = 'live';
   showNames = false;
-  practice: PracticeInfo = { exists: false };
+  // The preview's items are the practice project's, so it starts as created.
+  practice: PracticeInfo = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/browse/UNLP', createdAt: '2026-12-18T10:00:00Z' };
   /** Fake latency so loading and moving states are visible, as on a real site. */
   delayMs = 450;
   private listeners = new Set<() => void>();
@@ -125,7 +133,7 @@ export const previewApi: UnlatchApi = {
       workflow: workflowFor(issue), issue, viewer: v, directory,
       settings: { showNames: store.showNames }, oracle,
     });
-    return { ok: true, verdict, isAdmin: true };
+    return { ok: true, verdict, isAdmin: store.currentViewer().permissions.ADMINISTER_PROJECTS === true };
   },
 
   async getFieldOptions() {
@@ -173,10 +181,16 @@ export const previewApi: UnlatchApi = {
 
   async getAudit({ projectKey }) {
     await wait(store.delayMs + 300);
+    // Same inputs as the gateway: open items only (not in a Done status), with their fields.
     const issuesInStatus: Record<string, string[]> = {};
-    for (const i of Object.values(store.issues)) (issuesInStatus[i.statusId] ??= []).push(i.key);
+    const issueFields: Record<string, Record<string, unknown>> = {};
+    for (const i of Object.values(store.issues)) {
+      if (status(i.statusId)?.category === 'done') continue;
+      (issuesInStatus[i.statusId] ??= []).push(i.key);
+      issueFields[i.key] = i.fields;
+    }
     const workflows = [practiceWorkflow, subtaskWorkflow];
-    const audit = auditProject({ projectKey, workflows, directory, issuesInStatus });
+    const audit = auditProject({ projectKey, workflows, directory, issuesInStatus, issueFields });
     const unknownRules = workflows.flatMap((w) => w.transitions).flatMap((t) =>
       [...(t.conditions?.conditions ?? []).map((c) => ({ c, kind: 'condition' as const })), ...(t.validators ?? []).map((c) => ({ c, kind: 'validator' as const }))]
         .filter(({ c }) => !c.ruleKey.startsWith('system:'))
@@ -196,12 +210,13 @@ export const previewApi: UnlatchApi = {
 
   async getProjectAccess() {
     await wait(200);
-    return { ok: true, isProjectAdmin: true, isJiraAdmin: true };
+    const admin = store.currentViewer().permissions.ADMINISTER_PROJECTS === true;
+    return { ok: true, isProjectAdmin: admin, isJiraAdmin: admin };
   },
 
   async getSettings() {
     await wait(200);
-    return { ok: true, settings: { showNames: store.showNames }, isAdmin: true };
+    return { ok: true, settings: { showNames: store.showNames }, isAdmin: store.currentViewer().permissions.ADMINISTER_PROJECTS === true };
   },
 
   async saveSettings({ showNames }) {
@@ -220,7 +235,7 @@ export const previewApi: UnlatchApi = {
       onStep?.(step);
       await wait(800);
     }
-    store.practice = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/jira/core/projects/UNLP/board', createdAt: new Date().toISOString() };
+    store.practice = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/browse/UNLP', createdAt: new Date().toISOString() };
     return { ok: true, ...store.practice };
   },
 

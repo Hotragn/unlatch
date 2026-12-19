@@ -36,9 +36,16 @@ for (const [name, id] of SUB) { ref[`sub:${name}`] = id; ref[`sub:${name}:id`] =
 const statusesJson = [...MAIN, ...SUB].map(([name, id, statusCategory]) => ({ id, name, statusCategory, statusReference: id }));
 const [mainJson, subJson] = practiceWorkflows(ref, ROLE.approvers, { legalRoleId: ROLE.legal });
 export const [practiceWorkflow, subtaskWorkflow]: WorkflowModel[] = mapWorkflows({ statuses: statusesJson, workflows: [mainJson, subJson] });
+// The gateway reads each move's screen for moves with a required-field validator; these
+// moves have no screen, so it records an empty field list. Do the same, so the preview's
+// audit is the one a judge sees on the live practice project.
+for (const t of practiceWorkflow.transitions) {
+  if ((t.validators ?? []).some((v) => v.ruleKey === 'system:validate-field-value' && v.parameters?.ruleType === 'fieldRequired')) t.screenFieldIds = [];
+}
 
 export const PEOPLE = {
   priya: { accountId: '5f0000000000000000000001', displayName: 'Priya Raman' },
+  alex: { accountId: '5f0000000000000000000005', displayName: 'Alex Chen' },
   dana: { accountId: '5f0000000000000000000003', displayName: 'Dana Okafor' },
   marcus: { accountId: '5f0000000000000000000002', displayName: 'Marcus Lee' },
   sam: { accountId: '5f0000000000000000000004', displayName: 'Sam Ortiz' },
