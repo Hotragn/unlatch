@@ -13,7 +13,9 @@
     "build:ui": "npm --prefix static/app run build",
     "lint": "forge lint",
     "check:manifest": "npm run build:ui && node scripts/check-manifest.cjs",
-    "test:ui": "npm --prefix static/app test"
+    "test:ui": "npm --prefix static/app test",
+    "fetch:spec": "node scripts/fetch-jira-spec.mjs",
+    "test:contract": "npm run fetch:spec && vitest run"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",
@@ -23,6 +25,8 @@
   "devDependencies": {
     "@forge/manifest": "^13.11.0",
     "@types/node": "^22.10.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^2.1.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

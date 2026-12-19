@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { JiraGateway, p, type Requester } from '../src/jira/gateway';
 import { mapOracle, mapWorkflows, mapIssue, referencedAudiences, jiraError } from '../src/jira/mappers';
 import { practiceWorkflows, PracticeProject, type PracticeRecord } from '../src/jira/practice';
+import { checkedOperations, checkRequest, contractEnabled, takeContractProblems } from './helpers/contract';
+
+// With the Jira spec downloaded (npm run test:contract), every request below is checked against it.
+afterEach(() => { expect(takeContractProblems()).toEqual([]); });
 
 // Payloads in the shapes documented in the Jira Cloud REST v3 OpenAPI spec.
 const workflowsResponse = {
@@ -47,6 +51,7 @@ class FakeJira implements Requester {
   private handle(who: string, path: string, init?: { method?: string; body?: unknown }) {
     const method = init?.method ?? 'GET';
     this.calls.push({ who, path, method, body: init?.body });
+    checkRequest(method, path, init?.body);
     const key = `${method} ${path.split('?')[0]}`;
     const h = this.routes[key] ?? this.routes[`${who} ${key}`];
     return Promise.resolve(h ? h(init?.body) : { status: 404, body: { errorMessages: [`no route ${key}`] } });
@@ -339,3 +344,12 @@ describe('practice project', () => {
     expect(stored?.workflowSchemeId).toBe('77');
   });
 });
+
+// Last in this file, so it counts what the tests above sent.
+describe.skipIf(!contractEnabled)('requests against the Jira REST v3 spec', () => {
+  it('checked every operation the gateway and the practice builder use', () => {
+    console.log(`Checked ${checkedOperations.size} Jira operations against the spec:\n  ${[...checkedOperations].sort().join('\n  ')}`);
+    expect(checkedOperations.size).toBeGreaterThanOrEqual(30);
+  });
+});
+

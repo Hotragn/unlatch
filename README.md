@@ -143,6 +143,8 @@ The reference model is a second, smaller implementation of the common rules. It 
 - rich-text fields (Description) are sent as documents, as REST v3 requires,
 - the resolvers through the real Forge handler: key validation, admin-only actions, error messages, and the Rovo actions' input checks and identity fallback.
 
+**Requests against Jira's published spec**: `npm run test:contract` downloads Atlassian's REST v3 OpenAPI file and runs the same tests with every request checked against it. The operation has to exist and not be deprecated, every query parameter has to be documented, and every JSON body has to match the schema. On 2026-12-19 it checked 32 operations, from the panel's reads and the Ask notification through every step of building and removing the practice project, with no mismatches. This catches malformed requests before a real site sees them. It can't catch rules the spec doesn't state, so the live run is still the real test.
+
 ## Try it
 
 - **Install on a Jira Cloud site:** *sharing link added after deployment.*
@@ -151,6 +153,7 @@ The reference model is a second, smaller implementation of the common rules. It 
   npm ci && npm --prefix static/app ci
   npm run typecheck        # backend types
   npm test                 # engine, mappers, gateway, practice, resolvers
+  npm run test:contract    # the same, with every request checked against Jira's REST v3 spec (downloads it)
   npm run test:ui          # UI wording helpers
   npm run eval             # offline evaluation (rewrites eval/results/offline.json)
   npm run check:manifest   # builds the UI, then checks the Forge manifest schema; no login needed

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkRequest, takeContractProblems } from './helpers/contract';
 
 // Mocks for the Forge runtime: requestJira routes to a table, KVS is a Map.
 const routes: Record<string, (body?: any) => { status: number; body: any }> = {};
@@ -11,12 +12,15 @@ function client(who: string) {
       const path = String(route.value ?? route);
       const method = init?.method ?? 'GET';
       calls.push({ who, method, path });
+      checkRequest(method, path, init?.body ? JSON.parse(init.body) : undefined);
       const h = routes[`${who} ${method} ${path.split('?')[0]}`] ?? routes[`${method} ${path.split('?')[0]}`];
       const r = h ? h(init?.body ? JSON.parse(init.body) : undefined) : { status: 404, body: { errorMessages: ['not found'] } };
       return { status: r.status, text: async () => (r.body === undefined ? '' : JSON.stringify(r.body)) };
     },
   };
 }
+
+afterEach(() => { expect(takeContractProblems()).toEqual([]); });
 
 vi.mock('@forge/api', () => ({
   default: { asUser: () => client('user'), asApp: () => client('app') },
