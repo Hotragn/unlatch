@@ -190,8 +190,9 @@ describe('speakAs (See as)', () => {
     expect(speakAs('Not available to you.', 'Dana')).toBe('Not available to Dana.');
     expect(speakAs("You don't have the Administer projects permission.", 'Sam')).toBe('Sam doesn’t have the Administer projects permission.');
     expect(speakAs('Checked when you submit.', 'Sam')).toBe('Checked when Sam submits.');
-    expect(speakAs('Your admin\'s message: "Add the date."', 'Sam')).toBe('The admin\'s message: "Add the date."');
+    expect(speakAs('Your admin\'s message: "Add the date."', 'Sam')).toBe('The admin’s message: "Add the date."');
     expect(speakAs('Not available to you.')).toBe('Not available to you.');
+    expect(speakAs("2 sub-tasks aren't in Done yet.")).toBe('2 sub-tasks aren’t in Done yet.');
   });
 });
 

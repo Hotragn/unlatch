@@ -258,7 +258,10 @@ export function captionText(v: IssueVerdict, who?: string): string {
  * because Dana is in the Finance approvers role."). Without a name, text is unchanged.
  */
 export function speakAs(text: string, name?: string): string {
-  if (!name || !text) return text;
+  if (!text) return text;
+  // Engine sentences use straight apostrophes; the UI's own copy uses curly ones.
+  text = text.replace(/(\w)'(\w)/g, '$1’$2');
+  if (!name) return text;
   const rules: [RegExp, string][] = [
     [/\b[Yy]ou(?:'|’)re\b/g, `${name} is`],
     [/\b[Yy]ou are\b/g, `${name} is`],
