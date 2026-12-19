@@ -62,6 +62,8 @@ The screenshots come from the local preview with sample data (`static/app/script
 ### How it differs from Jira's "Explain workflow"
 Atlassian's built-in Rovo skill explains a workflow in general. Unlatch answers for one person and one item. It evaluates each rule against you, checks the result with Jira, gives you the fix in place, and gives admins an audit of moves nobody can make.
 
+It also isn't a stale-work finder. Apps that flag stuck work look at age, owners and "is blocked by" links. Unlatch looks at the workflow's own rules, the conditions and validators that decide whether this person can make this move now.
+
 ## How it works
 
 ```
