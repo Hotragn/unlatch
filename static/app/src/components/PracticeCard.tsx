@@ -5,7 +5,7 @@ import Lozenge from '@atlaskit/lozenge';
 import Spinner from '@atlaskit/spinner';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition } from '@atlaskit/modal-dialog';
 import { useEffect, useState } from 'react';
-import type { Host, PracticeInfo, PracticeStep, UnlatchApi } from '../api/types';
+import { MODULE_KEYS, type Host, type PracticeInfo, type PracticeStep, type UnlatchApi } from '../api/types';
 import { shortDate } from '../lib/time';
 import { Icon } from './Glyphs';
 
@@ -25,6 +25,9 @@ export function PracticeCard({ api, host, variant, onFlag }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [step, setStep] = useState<PracticeStep | null>(null);
+  const [rovo, setRovo] = useState(false);
+
+  useEffect(() => { host.rovoEnabled().then(setRovo); }, [host]);
 
   useEffect(() => {
     let live = true;
@@ -117,6 +120,42 @@ export function PracticeCard({ api, host, variant, onFlag }: Props) {
             {info.createdAt ? `Created ${shortDate(info.createdAt)}. ` : ''}Everything it made is labelled practice.
             {info.withdrawBy === 'project-admins' ? ' Jira didn’t accept the reporter rule on this site, so only project admins can Withdraw.' : ''}
           </p>
+          {!half && info.guide?.desks && (
+            <div className="try-it">
+              <h3>Try it</h3>
+              <ol>
+                <li>
+                  <button type="button" className="key" onClick={() => host.openIssue(info.guide!.desks!)}>{info.guide.desks}</button> Standing desks.
+                  {' '}You can’t approve it. The Unlatch panel on the item shows the two rules, and a move nobody in the project can make.
+                </li>
+                {info.guide.toner && (
+                  <li>
+                    <button type="button" className="key" onClick={() => host.openIssue(info.guide!.toner!)}>{info.guide.toner}</button> Printer toner.
+                    {' '}Send for approval needs a due date. Fill it in the panel and the move happens in one step.
+                  </li>
+                )}
+                {info.guide.laptops && (
+                  <li>
+                    <button type="button" className="key" onClick={() => host.openIssue(info.guide!.laptops!)}>{info.guide.laptops}</button> Laptop refresh.
+                    {' '}Open quotes block Send for approval. The panel lists them.
+                  </li>
+                )}
+                {rovo && (
+                  <li>
+                    Ask the Unlatch agent: “Why can’t I approve {info.guide.desks}?”
+                    {' '}<button type="button" className="link-btn" onClick={() => host.openRovo(`Why can't I approve ${info.guide!.desks}?`)}>Ask it now</button>
+                  </li>
+                )}
+                {variant === 'admin' && info.projectKey && (
+                  <li>
+                    The project page lists moves nobody on the team can make.
+                    {' '}<button type="button" className="link-btn" onClick={() => host.openModule(MODULE_KEYS.project, info.projectKey)}>Open it</button>
+                  </li>
+                )}
+              </ol>
+              <p className="card-sub">Withdraw moves an item to Rejected, and nothing leaves Rejected, so try it last.</p>
+            </div>
+          )}
           {phase === 'creating' && <p className="running" role="status"><Spinner size="small" label="" /> {step ? STEP_TEXT[step] : 'Finishing…'}</p>}
           {phase === 'removing' ? (
             <p className="running" role="status"><Spinner size="small" label="" /> Removing {name}…</p>

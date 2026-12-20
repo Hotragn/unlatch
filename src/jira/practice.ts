@@ -51,6 +51,25 @@ const WF_MAIN = 'Purchase request (Unlatch practice)';
 const WF_SUB = 'Quote sub-task (Unlatch practice)';
 const SCHEME_NAME = 'Purchase requests (Unlatch practice)';
 
+/** The seed items by their part in the guide. Their keys are read back from the record. */
+export const PRACTICE_ITEMS = {
+  desks: 'Standing desks for the Leeds office',
+  laptops: 'Laptop refresh for the design team',
+  booth: 'Booth materials for the spring trade show',
+  toner: 'Printer toner, second floor',
+} as const;
+export type PracticeGuide = Partial<Record<keyof typeof PRACTICE_ITEMS, string>>;
+
+/** Real keys for the guide: the project key can be UNLP2 and sub-tasks can be missing, so never assume UNLP-1. */
+export function practiceGuide(rec: Pick<PracticeRecord, 'seeded'>): PracticeGuide {
+  const out: PracticeGuide = {};
+  for (const [part, summary] of Object.entries(PRACTICE_ITEMS) as [keyof typeof PRACTICE_ITEMS, string][]) {
+    const key = rec.seeded?.[summary];
+    if (key) out[part] = key;
+  }
+  return out;
+}
+
 const ok = (r: { status: number }) => r.status >= 200 && r.status < 300;
 async function must(step: string, pr: Promise<{ status: number; body: any }>): Promise<any> {
   const r = await pr;
@@ -367,16 +386,16 @@ export class PracticeProject {
     const due = new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10);
     const type = { issuetype: { id: task.id } };
 
-    await make('Standing desks for the Leeds office', { ...type, duedate: due, description: text('Six desks, height-adjustable. Supplier: Ergo Works.') }, ['Start review', 'Send for approval']);
-    const laptops = await make('Laptop refresh for the design team', type, ['Start review']);
+    await make(PRACTICE_ITEMS.desks, { ...type, duedate: due, description: text('Six desks, height-adjustable. Supplier: Ergo Works.') }, ['Start review', 'Send for approval']);
+    const laptops = await make(PRACTICE_ITEMS.laptops, type, ['Start review']);
     if (subTypeId && laptops) {
       for (const [summary, done] of [['Quote from supplier A', true], ['Quote from supplier B', false], ['Quote from supplier C', false]] as const) {
         await make(summary, { issuetype: { id: subTypeId }, parent: { key: laptops } }, done ? ['Done'] : [], false);
       }
     }
-    await make('Booth materials for the spring trade show', { ...type, duedate: due }, []);
+    await make(PRACTICE_ITEMS.booth, { ...type, duedate: due }, []);
     // No due date on purpose: "Send for approval" then shows the fill-the-field fix.
-    await make('Printer toner, second floor', type, ['Start review']);
+    await make(PRACTICE_ITEMS.toner, type, ['Start review']);
   }
 
   async remove(): Promise<void> {

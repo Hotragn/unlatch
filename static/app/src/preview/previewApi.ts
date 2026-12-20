@@ -42,7 +42,7 @@ export class PreviewStore {
   scenario: PreviewScenario = 'live';
   showNames = false;
   // The preview's items are the practice project's, so it starts as created.
-  practice: PracticeInfo = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/browse/UNLP', createdAt: '2026-12-18T10:00:00Z' };
+  practice: PracticeInfo = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/browse/UNLP', createdAt: '2026-12-18T10:00:00Z', guide: { desks: 'UNLP-1', laptops: 'UNLP-2', booth: 'UNLP-6', toner: 'UNLP-7' } };
   /** Fake latency so loading and moving states are visible, as on a real site. */
   delayMs = 450;
   private listeners = new Set<() => void>();
@@ -235,7 +235,7 @@ export const previewApi: UnlatchApi = {
       onStep?.(step);
       await wait(800);
     }
-    store.practice = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/browse/UNLP', createdAt: new Date().toISOString() };
+    store.practice = { exists: true, ready: true, projectKey: 'UNLP', projectName: 'Purchase requests (practice)', issueCount: 7, url: '/browse/UNLP', createdAt: new Date().toISOString(), guide: { desks: 'UNLP-1', laptops: 'UNLP-2', booth: 'UNLP-6', toner: 'UNLP-7' } };
     return { ok: true, ...store.practice };
   },
 

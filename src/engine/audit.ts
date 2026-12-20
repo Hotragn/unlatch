@@ -130,7 +130,7 @@ export function auditProject(input: AuditInput): AuditResult {
         const hit = fieldsKnown ? stuck.filter((k) => missing.some((f) => isEmptyValue(input.issueFields![k]?.[f]))) : stuck;
         if (fieldsKnown && !hit.length) continue;
         const names = missing.map((f) => input.directory.fields[f]?.name ?? f).join(', ');
-        const d = door('field-not-on-screen', `"${t.name}" requires ${names}, but ${t.screenFieldIds.length ? "Jira's screen for this move doesn't show it" : "the move has no screen, so Jira doesn't ask for it"}. In Jira alone, people get an error and have to fill it on the item first. The Unlatch panel asks for it in place.`);
+        const d = door('field-not-on-screen', `"${t.name}" requires ${names}, but ${t.screenFieldIds.length ? "the move's screen doesn't show it" : 'the move has no screen'}, so Jira won't ask for it. The Unlatch panel does.`);
         d.stuckIssueKeys = hit;
         doors.push(d);
       }

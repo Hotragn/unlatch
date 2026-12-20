@@ -38,6 +38,8 @@ export interface PracticeInfo {
   withdrawBy?: 'reporter-or-admin' | 'project-admins';
   /** Optional, shown when the resolver sends it. */
   createdAt?: string;
+  /** Keys of the items to try, as Jira gave them (the project key may be UNLP2, sub-tasks may be missing). */
+  guide?: { desks?: string; laptops?: string; booth?: string; toner?: string };
 }
 
 /** The practice project is built in three short resolver calls (Forge's ~25 s limit). */

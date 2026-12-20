@@ -178,7 +178,8 @@ export function IssuePanel({ api, host, issueKey }: Props) {
       )}
       <DoorStrip
         verdict={verdict}
-        moves={moves}
+        // The strip pictures the workflow, so it keeps the workflow's order for everyone; the rows below sort.
+        moves={verdict.moves}
         caption={captionText(verdict)}
         current={current}
         swinging={swinging}
@@ -204,9 +205,13 @@ export function IssuePanel({ api, host, issueKey }: Props) {
       </ul>
       {!running && verdict.moves.every((m) => m.state === 'available') && (
         <p className="open-note">
-          {verdict.moves.some((m) => m.reasons.length > 0)
-            ? 'Every rule on these moves lets you through.'
-            : 'No rule on this workflow limits who can make these moves. Anyone who can move items in this project can make them.'}
+          {verdict.moves.length === 1
+            ? verdict.moves[0].reasons.length > 0
+              ? 'Every rule on this move lets you through.'
+              : 'No rule on this workflow limits who can make this move. Anyone who can move items in this project can make it.'
+            : verdict.moves.some((m) => m.reasons.length > 0)
+              ? 'Every rule on these moves lets you through.'
+              : 'No rule on this workflow limits who can make these moves. Anyone who can move items in this project can make them.'}
           {isAdmin && !/^UNLP[0-9RX]?-/.test(verdict.issueKey) && (
             <>
               {' '}To see a blocked move explained,{' '}

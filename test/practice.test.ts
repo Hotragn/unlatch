@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateIssue } from '../src/engine/evaluate';
 import { auditProject } from '../src/engine/audit';
 import { planMove } from '../src/engine/agent';
+import { PRACTICE_ITEMS, practiceGuide } from '../src/jira/practice';
 import { PEOPLE, ROLE, practiceDirectory, practiceItems, practiceViewer, practiceWorkflow, subtaskWorkflow, workflowFor } from '../src/fixtures/practice';
 
 const priya = practiceViewer(PEOPLE.priya, [ROLE.members]);
@@ -97,5 +98,13 @@ describe('practice project', () => {
     it('lists the real moves when the name is wrong', () => {
       expect(planMove(verdict('UNLP-6'), 'Approve', {}, types)).toEqual({ kind: 'no-such-move', moves: ['Start review (to In review)', 'Withdraw (to Rejected)'] });
     });
+  });
+
+  it('gives the guide the keys Jira really used, not assumed ones', () => {
+    // Project key UNLP2 and no sub-task type: the toner becomes UNLP2-4, not UNLP-7.
+    const seeded = { [PRACTICE_ITEMS.desks]: 'UNLP2-1', [PRACTICE_ITEMS.laptops]: 'UNLP2-2', [PRACTICE_ITEMS.booth]: 'UNLP2-3', [PRACTICE_ITEMS.toner]: 'UNLP2-4' };
+    expect(practiceGuide({ seeded })).toEqual({ desks: 'UNLP2-1', laptops: 'UNLP2-2', booth: 'UNLP2-3', toner: 'UNLP2-4' });
+    expect(practiceGuide({ seeded: { [PRACTICE_ITEMS.desks]: 'UNLP-1' } })).toEqual({ desks: 'UNLP-1' });
+    expect(practiceGuide({})).toEqual({});
   });
 });

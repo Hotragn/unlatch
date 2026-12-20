@@ -18,7 +18,7 @@ import { Flags, useFlagList } from '../components/Flags';
 import { Door, Icon, Logo } from '../components/Glyphs';
 import { ConfidenceTag } from '../components/Confidence';
 import { captionText, firstName, sortMoves, type DoorKind } from '../lib/rows';
-import { plainCause } from '../lib/errors';
+import { plainCause, plainSentence } from '../lib/errors';
 import { ago } from '../lib/time';
 import { useColorMode } from '../lib/useColorMode';
 
@@ -151,10 +151,10 @@ function AuditCard({ audit, error, busy, onRun, host }: {
           <p className="card-sub">
             <ConfidenceTag kind="computed" text="Computed from your rules" />
             {a && (
-              <>
+              <span className="nowrap-group">
                 <span className="dot" aria-hidden="true">·</span>
                 {a.workflows} {a.workflows === 1 ? 'workflow' : 'workflows'}, {a.transitionsChecked} moves checked, {ago(a.computedAt)}
-              </>
+              </span>
             )}
           </p>
         </div>
@@ -165,7 +165,7 @@ function AuditCard({ audit, error, busy, onRun, host }: {
       {error && (
         <p className="inline-msg is-error msg-in" role="alert">
           <Icon name="error" />
-          <span>Unlatch couldn’t read this project’s workflows. Jira answered {plainCause(error).code}: {plainCause(error).cause}.</span>
+          <span>Unlatch couldn’t read this project’s workflows: {plainCause(error).cause}.</span>
         </p>
       )}
 
@@ -182,6 +182,7 @@ function AuditCard({ audit, error, busy, onRun, host }: {
               <p>Every move on this project can be made by someone on the team.</p>
             </div>
           ) : (
+            <div className="audit-table">
             <DynamicTable
               head={{ cells: [
                 { key: 'move', content: 'Move' },
@@ -192,6 +193,7 @@ function AuditCard({ audit, error, busy, onRun, host }: {
               rowsPerPage={10}
               defaultPage={1}
             />
+            </div>
           )}
           <p className="table-note">Unlatch reads these from your workflow, roles and screens. Rules added by other apps or written as Jira expressions are counted as “can’t check”, never guessed.</p>
         </>
@@ -246,7 +248,7 @@ function SeeAsCard({ api, host, projectKey }: { api: UnlatchApi; host: Host; pro
     setBusy(true);
     const r = await api.getIssueVerdict({ issueKey, seeAsAccountId: person.id });
     setBusy(false);
-    if (!r.ok) { setErr(`Jira answered ${plainCause(r.error).code}: ${plainCause(r.error).cause}.`); setResult(null); return; }
+    if (!r.ok) { setErr(plainSentence(r.error)); setResult(null); return; }
     setResult({ verdict: r.verdict, name: person.name });
     setOpen(new Set());
   };
@@ -276,7 +278,7 @@ function SeeAsCard({ api, host, projectKey }: { api: UnlatchApi; host: Host; pro
           <Textfield
             id="seeas-key"
             isCompact
-            placeholder={`${projectKey}-12`}
+            placeholder={`${projectKey}-1`}
             value={key}
             onChange={(e) => setKey((e.target as HTMLInputElement).value)}
             onKeyDown={(e) => { if (e.key === 'Enter') show(); }}
@@ -292,7 +294,7 @@ function SeeAsCard({ api, host, projectKey }: { api: UnlatchApi; host: Host; pro
             <p className="helper flush">No moves out of {result.verdict.status.name}.</p>
           ) : (
             <>
-              <DoorStrip verdict={result.verdict} moves={moves} caption={captionText(result.verdict, firstName(result.name))} />
+              <DoorStrip verdict={result.verdict} moves={result.verdict.moves} caption={captionText(result.verdict, firstName(result.name))} />
               <p className="seeas-sub">{firstName(result.name)}’s moves, and why</p>
               <ul className="moves" aria-label={`Moves for ${result.name}`}>
                 {moves.map((m) => (

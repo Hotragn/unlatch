@@ -53,6 +53,8 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
   const fillBtnRef = useRef<HTMLButtonElement>(null);
   const [filling, setFilling] = useState(false);
   const [rejected, setRejected] = useState<string | null>(null);
+  // A move into a done status ends the item's journey: ask once before making it.
+  const [confirming, setConfirming] = useState(false);
   const [asked, setAsked] = useState<Record<string, 'sending' | AskResult | { error: string }>>({});
 
   useImperativeHandle(ref, () => ({
@@ -143,10 +145,20 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
     if (move.state === 'available') {
       return (
         <>
-          <div className="actions">
-            <Button isDisabled={inert} onClick={() => run([])}>{move.name}</Button>
-            {move.confidence === 'disagrees' && <span className="push"><ConfidenceTag kind="disagrees" text="Jira disagrees" /></span>}
-          </div>
+          {confirming ? (
+            <div className="confirm-move" role="group" aria-label={`Confirm ${move.name}`}>
+              <p className="helper flush">This moves {verdict.issueKey} to {move.toStatus.name}, a done status, so it counts as finished. Make the move?</p>
+              <div className="actions">
+                <Button appearance="primary" isDisabled={inert} onClick={() => { setConfirming(false); run([]); }}>{move.name}</Button>
+                <Button appearance="subtle" onClick={() => setConfirming(false)}>Cancel</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="actions">
+              <Button isDisabled={inert} onClick={() => (move.toStatus.category === 'done' ? setConfirming(true) : run([]))}>{move.name}</Button>
+              {move.confidence === 'disagrees' && <span className="push"><ConfidenceTag kind="disagrees" text="Jira disagrees" /></span>}
+            </div>
+          )}
           {move.screenAsks?.length ? <p className="helper">Jira will ask for {move.screenAsks.join(', ')} on this move.</p> : null}
         </>
       );
@@ -222,6 +234,9 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
     return null;
   };
 
+  // The row's headline, so a rule that says the same thing shows its detail instead of repeating it.
+  const headline = [line.lead, ...line.body.map((x) => x.t)].join(' ').replace(/\s+/g, ' ').trim();
+  const ruleText = (r: Reason) => (r.detail && headline.includes(r.sentence.trim()) ? { main: r.detail, detail: undefined } : { main: r.sentence, detail: r.detail });
   const ruleWord = (r: Reason) => (r.passed === true ? 'Met:' : r.passed === false ? 'Not met:' : 'Can’t check:');
   const kindWord = (r: Reason) => (r.kind === 'condition' ? 'Condition' : r.kind === 'validator' ? 'Validator' : 'Permission');
 
@@ -241,7 +256,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
         <div className="move-main">
           <div className="move-title">
             <span className="move-name">{move.name}</span>
-            <span className="move-to"> to {move.toStatus.name}</span>
+            {move.toStatus.name.toLowerCase() !== move.name.toLowerCase() && <span className="move-to"> to {move.toStatus.name}</span>}
           </div>
           <p className="move-state">
             <span className="lead">{speakAs(line.lead, subject)}</span>
@@ -294,8 +309,8 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
                   <li key={i} className={r.passed === true ? 'pass' : r.passed === false ? 'fail' : 'unknown'}>
                     <Icon name={r.passed === true ? 'check' : r.passed === false ? 'cross' : 'unknown'} />
                     <span>
-                      <b>{ruleWord(r)}</b> {speakAs(r.sentence, subject)} <span className="rule-kind">{kindWord(r)}</span>
-                      {r.detail && <span className="rule-detail">{speakAs(r.detail, subject)}</span>}
+                      <b>{ruleWord(r)}</b> {speakAs(ruleText(r).main, subject)} <span className="rule-kind">{kindWord(r)}</span>
+                      {ruleText(r).detail && <span className="rule-detail">{speakAs(ruleText(r).detail!, subject)}</span>}
                     </span>
                   </li>
                 ))}

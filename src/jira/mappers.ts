@@ -191,7 +191,7 @@ export function jiraError(body: Json, status: number): string {
   if (msgs.length) return msgs.join(' ');
   if (status === 401 || status === 403) return 'Unlatch doesn\'t have access to this. Ask your Jira admin to check the app\'s permissions.';
   if (status === 404) return 'Jira couldn\'t find that item, or you can\'t see it.';
-  return `Jira answered ${status}.`;
+  return `Jira returned an error (status ${status}).`;
 }
 
 /** Fields that REST v3 stores as rich text (Atlassian Document Format), not plain strings. */

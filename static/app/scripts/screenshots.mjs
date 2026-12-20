@@ -46,6 +46,12 @@ const list = {
   'project-dark': ['module=project&theme=dark&viewer=alex', { width: 1280, height: 1000 }],
   'admin-light': ['module=admin&theme=light&viewer=alex', { width: 1000, height: 900 }],
   'admin-dark': ['module=admin&theme=dark&viewer=alex', { width: 1000, height: 900 }],
+  // Before the practice project exists: what a judge sees first, with the consent line.
+  'admin-create-light': ['module=admin&theme=light&viewer=alex', { width: 1000, height: 900, selector: '.card.practice', act: async (p) => {
+    await p.getByRole('button', { name: 'Remove it' }).click(); await p.waitForTimeout(300);
+    await p.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+    await p.getByRole('button', { name: 'Create practice project' }).waitFor({ timeout: 15000 });
+  } }],
 };
 for (const [name, [q, o]] of Object.entries(list)) {
   if (which !== 'all' && !which.split(',').includes(name)) continue;

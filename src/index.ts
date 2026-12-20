@@ -4,7 +4,7 @@ import api, { assumeTrustedRoute } from '@forge/api';
 import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import { JiraError, JiraGateway, type JiraResponse, type Requester } from './jira/gateway';
-import { PracticeProject, type PracticeRecord, type PracticeStore } from './jira/practice';
+import { PracticeProject, practiceGuide, type PracticeRecord, type PracticeStore } from './jira/practice';
 import { planMove, toAgentAnswer } from './engine/agent';
 import type { Settings } from './engine/types';
 
@@ -158,6 +158,8 @@ function practiceView(rec?: PracticeRecord) {
     issueCount: rec.issueKeys.length,
     createdAt: rec.createdAt,
     url: rec.projectKey ? `/browse/${rec.projectKey}` : undefined,
+    // The items to try, with the keys Jira really gave them.
+    guide: rec.ready ? practiceGuide(rec) : undefined,
     nextStep: !rec.workflowSchemeId ? 'setup' : !rec.projectId ? 'project' : !rec.ready ? 'items' : undefined,
   };
 }

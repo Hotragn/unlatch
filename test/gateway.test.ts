@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { JiraGateway, p, type Requester } from '../src/jira/gateway';
 import { mapOracle, mapWorkflows, mapIssue, referencedAudiences, jiraError } from '../src/jira/mappers';
 import { practiceWorkflows, PracticeProject, type PracticeRecord } from '../src/jira/practice';
@@ -345,11 +345,10 @@ describe('practice project', () => {
   });
 });
 
-// Last in this file, so it counts what the tests above sent.
-describe.skipIf(!contractEnabled)('requests against the Jira REST v3 spec', () => {
-  it('checked every operation the gateway and the practice builder use', () => {
-    console.log(`Checked ${checkedOperations.size} Jira operations against the spec:\n  ${[...checkedOperations].sort().join('\n  ')}`);
-    expect(checkedOperations.size).toBeGreaterThanOrEqual(30);
-  });
+// After every test in this file: report what was checked. A hook, not a test, so the test
+// count is the same with or without the spec.
+afterAll(() => {
+  if (!contractEnabled) return;
+  console.log(`Checked ${checkedOperations.size} Jira operations against the spec:\n  ${[...checkedOperations].sort().join('\n  ')}`);
+  expect(checkedOperations.size).toBeGreaterThanOrEqual(30);
 });
-

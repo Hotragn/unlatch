@@ -53,7 +53,7 @@ If nobody can make a move at all, for example because the only role allowed has 
 - `make-move` (UPDATE). Ask "Send UNLP-7 for approval". The agent confirms with you, then the action checks the move against the rules before it touches Jira. If a rule hides the move, nothing changes and you get the reasons. If the move only needs a field, the agent asks you for the value, saves it, and makes the move. Rovo has an open report that it can't move items whose move has a field validator ([ROVO-419](https://jira.atlassian.com/browse/ROVO-419)), and a request for agents to check before they act ([JRACLOUD-98947](https://jira.atlassian.com/browse/JRACLOUD-98947)). Unlatch checks the workflow rules before it moves anything, and asks for the fields a validator needs.
 - The skill packages both actions, so other Rovo agents can use them.
 
-| Project page: audit and See as | Panel in dark mode, filling two fields |
+| Project page: audit, See as and the practice guide | Panel in dark mode: a field to fill, and a move only the reporter or an admin can make |
 |---|---|
 | ![Project page](docs/screenshots/project-page.png) | ![Panel, dark](docs/screenshots/panel-dark.png) |
 
@@ -132,14 +132,14 @@ The reference model is a second, smaller implementation of the common rules. It 
 
 **Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
 
-**Tests**: 72 backend tests (`npm test`) and 25 UI tests (`npm run test:ui`):
+**Tests**: 73 backend tests (`npm test`) and 25 UI tests (`npm run test:ui`):
 - every system rule,
 - the ALL and ANY logic,
 - the oracle merge,
 - the audit,
 - the REST mappers, checked against payloads in the documented shapes,
 - the gateway against a fake Jira: verified, See as and unavailable-oracle paths, ask with notify and the comment fallback,
-- the practice project: its workflow (built by the same code that sends it to Jira), its create and remove steps, and retries after a half-finished build,
+- the practice project: its workflow (built by the same code that sends it to Jira), its create and remove steps, retries after a half-finished build, and a guide that uses the keys Jira really gave the items,
 - the panel's wording helpers, including See as,
 - the `make-move` pre-flight: hidden moves are never attempted, missing fields are asked for, bad values are refused,
 - rich-text fields (Description) are sent as documents, as REST v3 requires,
@@ -150,6 +150,7 @@ The reference model is a second, smaller implementation of the common rules. It 
 ## Try it
 
 - **Install on a Jira Cloud site:** *sharing link added after deployment.*
+- **Then:** Jira settings → Apps → Unlatch → **Create practice project** ([before](docs/screenshots/admin-create.png), [after](docs/screenshots/admin-page.png)). When it's built, the card lists the items to try, with their real keys.
 - **Run locally:**
   ```
   npm ci && npm --prefix static/app ci

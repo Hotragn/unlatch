@@ -110,6 +110,9 @@ button { font: inherit; }
 
 /* ---------------- Row content ---------------- */
 .actions { display: flex; gap: var(--ul-space-100); flex-wrap: wrap; align-items: center; margin-top: var(--ul-space-100); }
+/* Long labels ("Ask Finance approvers (practice)") wrap instead of being cut off in a narrow panel. */
+.actions button { max-width: 100%; height: auto; min-height: 32px; white-space: normal; text-align: start; }
+.actions button > span { white-space: normal; overflow: visible; text-overflow: clip; }
 .move-body > .actions:first-child { margin-top: 0; }
 .helper { margin: var(--ul-space-075) 0 0; font: var(--ul-font-body-small); color: var(--ul-text-subtle); }
 .helper.flush { margin-top: 0; display: flex; align-items: center; gap: var(--ul-space-100); }
@@ -188,6 +191,8 @@ button { font: inherit; }
 .page-head h1 { font: var(--ul-font-heading-medium); margin: 0; }
 .page-sub { margin: var(--ul-space-025) 0 0; color: var(--ul-text-subtle); }
 .page-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--ul-space-300); align-items: start; }
+.page-grid > * { min-width: 0; }
+@media (max-width: 520px) { .page { padding: var(--ul-space-200); } .card { padding: var(--ul-space-200); } }
 @media (max-width: 880px) { .page-grid { grid-template-columns: 1fr; } }
 .card { border: var(--ul-border-width) solid var(--ul-border); border-radius: var(--ul-radius-large); padding: var(--ul-space-200) var(--ul-space-250); background: var(--ul-surface); --door-knock: var(--ul-surface); }
 .stack > .card + .card { margin-top: var(--ul-space-200); }
@@ -206,6 +211,20 @@ button { font: inherit; }
 .audit-why { color: var(--ul-text); max-width: 380px; }
 .audit-why b { font-weight: var(--ul-weight-semibold); }
 .num-cell { text-align: right; white-space: nowrap; }
+.nowrap-group { display: inline-flex; gap: var(--ul-space-075); align-items: baseline; }
+/* The audit as stacked rows when its card is narrow (Jira sidebar open, small laptop). */
+.audit-table { container-type: inline-size; }
+@container (max-width: 620px) {
+  .audit-table table, .audit-table tbody, .audit-table tr, .audit-table td { display: block; width: auto; }
+  .audit-table thead { display: none; }
+  .audit-table tr { padding: var(--ul-space-150) 0; border-top: var(--ul-border-width) solid var(--ul-border); }
+  .audit-table td { padding: var(--ul-space-025) 0; border: 0; }
+  .audit-table td:nth-child(2) { padding-left: 28px; }
+  .audit-table td:nth-child(3) { padding-left: 28px; }
+  .audit-table .num-cell { text-align: left; }
+  .audit-table .audit-move { min-width: 0; }
+  .audit-table .audit-why { max-width: none; }
+}
 .table-note { font: var(--ul-font-body-small); color: var(--ul-text-subtlest); margin: var(--ul-space-150) 0 0; }
 .cant { list-style: none; margin: var(--ul-space-150) 0 0; padding: 0; }
 .cant li { display: grid; grid-template-columns: 20px minmax(140px, 220px) 1fr; gap: var(--ul-space-100); padding: var(--ul-space-100) 0; border-top: var(--ul-border-width) solid var(--ul-border); }
@@ -220,6 +239,10 @@ button { font: inherit; }
 .seeas-result .moves { margin-top: var(--ul-space-075); }
 .plain { margin: var(--ul-space-100) 0 0; padding-left: var(--ul-space-250); display: grid; gap: var(--ul-space-075); }
 .practice b { font-weight: var(--ul-weight-semibold); }
+.try-it { margin-top: var(--ul-space-150); padding-top: var(--ul-space-150); border-top: 1px solid var(--ul-border); }
+.try-it h3 { margin: 0 0 var(--ul-space-075); font: var(--ul-font-heading-xsmall); }
+.try-it ol { margin: 0; padding-left: var(--ul-space-250); display: grid; gap: var(--ul-space-075); }
+.try-it li { font: var(--ul-font-body); }
 .radio-help { display: block; font: var(--ul-font-body-small); color: var(--ul-text-subtle); margin-top: 2px; }
 .radio-title { font-weight: var(--ul-weight-semibold); }
 .radios { margin: var(--ul-space-150) 0 0; display: grid; gap: var(--ul-space-100); }

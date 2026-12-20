@@ -167,7 +167,7 @@ export function stateLine(m: MoveVerdict): StateLine {
     if (m.state === 'available') {
       return { lead: 'Jira shows you this move.', body: plain('The rules as Unlatch read them say it shouldn’t, so trust Jira here.') };
     }
-    return { lead: 'Jira hides this move from you.', body: plain('Unlatch read the rules as open to you, so something we can’t see is in the way.') };
+    return { lead: 'Jira hides this move from you.', body: plain('Unlatch read the rules as open to you, so a rule Unlatch can’t see is in the way.') };
   }
 
   switch (m.state) {

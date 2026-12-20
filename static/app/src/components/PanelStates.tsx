@@ -50,7 +50,7 @@ export function PanelEmpty({ statusName, onPractice }: { statusName: string; onP
 
 export function PanelError({ error, where, onRetry }: { error: ApiError; where: string; onRetry: () => void }) {
   const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
-  const { code, cause } = plainCause(error);
+  const { cause } = plainCause(error);
   return (
     <div role="alert">
       <SectionMessage
@@ -63,7 +63,7 @@ export function PanelError({ error, where, onRetry }: { error: ApiError; where: 
           </SectionMessageAction>,
         ]}
       >
-        <p>Jira answered {code}: {cause}. Ask your Jira admin to check Unlatch’s access.</p>
+        <p>{cause.charAt(0).toUpperCase() + cause.slice(1)}. Ask your Jira admin to check Unlatch’s access.</p>
       </SectionMessage>
       <p className="vh" role="status">{copied === 'ok' ? 'Details copied' : copied === 'fail' ? 'Copy failed' : ''}</p>
       {copied !== 'idle' && (
