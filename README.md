@@ -6,7 +6,7 @@
 
 Unlatch reads the workflow rules your Jira site already has and checks them against you: your roles, your groups, your permissions, the item's fields, its sub-tasks and its history. For every move out of the current status, it tells you whether you can make it. If you can't, it says why in one plain sentence, and it gives you the fix right there: fill the missing field, open the sub-tasks that are holding it up, or ask the role that can make the move. There is nothing to configure. It works on the rules you already have.
 
-![Unlatch panel on a purchase request](docs/screenshots/panel-light.png)
+![Without Unlatch, the Approve move is just missing. With Unlatch, the panel shows the two rules that stop you, verified by Jira.](docs/screenshots/hero.png)
 
 ## Why I built it
 
@@ -39,6 +39,8 @@ Business teams feel this most, because their workflows are approval chains: purc
 
 If nobody can make a move at all, for example because the only role allowed has no members, the panel says so: "Nobody in this project can make this move right now." It offers to tell a project admin instead of sending a request nobody receives.
 
+<img src="docs/screenshots/panel-light.png" width="340" alt="The Unlatch panel on UNLP-1: four moves, one open, and why the others are closed">
+
 **For admins**, on the project page:
 - **Audit.** Lists the moves your team gets stuck on, with the open items waiting behind each one:
   - a role or group with no members,
@@ -57,7 +59,7 @@ If nobody can make a move at all, for example because the only role allowed has 
 |---|---|
 | ![Project page](docs/screenshots/project-page.png) | ![Panel, dark](docs/screenshots/panel-dark.png) |
 
-The screenshots come from the local preview with sample data (`static/app/scripts/screenshots.mjs`), not from a live site. Every state the panel can show is in [docs/screenshots](docs/screenshots).
+The screenshots come from the local preview with sample data (`static/app/scripts/screenshots.mjs`), not from a live site. Every state the panel can show is in [docs/screenshots](docs/screenshots). The left half of the top image is a drawn illustration of a status menu, not a Jira screenshot (design/hero/).
 
 ### How it differs from Jira's "Explain workflow"
 Atlassian's built-in Rovo skill explains a workflow in general. Unlatch answers for one person and one item. It evaluates each rule against you, checks the result with Jira, gives you the fix in place, and gives admins an audit of moves nobody can make.

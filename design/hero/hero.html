@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- README and Devpost hero. Render: node static/app/scripts/hero.mjs. The right half is a real
+     preview screenshot (panel-approve.png); the left half is a plain illustration, labelled as one. -->
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:1600px;height:1000px;overflow:hidden}
+  body{background:#F6F0E2;font-family:"Inter","Atlassian Sans","Segoe UI",system-ui,sans-serif;color:#1B2B26;position:relative}
+  .top{position:absolute;left:80px;top:56px;right:80px;display:flex;align-items:center;gap:18px}
+  .top img{width:52px;height:52px}
+  .top b{font-size:40px;letter-spacing:-.5px}
+  .top span{font-size:26px;color:#3D524A;margin-left:12px}
+  .col{position:absolute;top:150px}
+  .label{font-size:22px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:#6B5A2E;margin-bottom:18px}
+  .label small{font-weight:500;text-transform:none;letter-spacing:0;color:#7A7466;margin-left:10px;font-size:18px;color:#6E6758}
+  .left{left:80px;width:600px}
+  .card{background:#fff;border:1px solid #D8D0BE;border-radius:16px;padding:34px 36px;box-shadow:0 10px 30px rgba(30,77,67,.08)}
+  .key{font-size:20px;color:#5B6B65}
+  .title{font-size:30px;font-weight:650;margin:6px 0 28px;line-height:1.25}
+  .status{display:inline-flex;align-items:center;gap:12px;background:#E4ECF7;color:#1F3F73;border-radius:8px;padding:10px 16px;font-size:22px;font-weight:600}
+  .menu{margin-top:10px;width:330px;background:#fff;border:1px solid #D8D0BE;border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.12);padding:8px 0}
+  .menu div{padding:14px 20px;font-size:22px}
+  .menu .gone{color:#6E6758;font-style:italic;font-size:19px;border-top:1px solid #EEE7D8}
+  .shrug{margin-top:34px;font-size:26px;line-height:1.4;color:#3D524A}
+  .shrug b{color:#8A2E17}
+  .right{left:760px;width:760px}
+  .panel{width:460px;background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(30,77,67,.22);overflow:hidden;border:1px solid #D8D0BE}
+  .crop{overflow:hidden;position:relative}
+  .crop img{width:460px;display:block;position:relative}
+  .gap{height:1px;background:#EEE7D8;margin:0 18px}
+  .arrow{position:absolute;left:690px;top:430px;font-size:64px;color:#C8952E}
+  .note{position:absolute;left:1260px;top:300px;width:230px;font-size:22px;line-height:1.45;color:#3D524A}
+  .note b{display:block;color:#1E4D43;font-size:24px;margin-bottom:6px}
+  .note p{margin:0 0 26px}
+  .foot{position:absolute;left:80px;right:80px;bottom:44px;font-size:24px;color:#3D524A;border-top:3px solid #E2AE48;padding-top:20px}
+</style></head><body>
+  <div class="top"><img src="logo.svg" alt=""><b>Unlatch</b><span>See why a Jira work item won't move for you, and who can move it.</span></div>
+
+  <div class="col left">
+    <div class="label">Without Unlatch <small>illustration</small></div>
+    <div class="card">
+      <div class="key">UNLP-1</div>
+      <div class="title">Standing desks for the Leeds office</div>
+      <div class="status">Awaiting approval ▾</div>
+      <div class="menu"><div>Withdraw</div><div class="gone">No Approve here, and no reason why</div></div>
+      <div class="shrug">The requester can't see <b>who</b> can approve, or <b>why</b> they can't.</div>
+    </div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <div class="col right">
+    <div class="label">With Unlatch <small>preview with sample data</small></div>
+    <div class="panel">
+      <div class="crop" style="height:284px"><img src="panel-approve.png" alt=""></div>
+      <div class="gap"></div>
+      <div class="crop" style="height:135px"><img src="panel-approve.png" alt="" style="top:-440px"></div>
+      <div class="crop" style="height:258px"><img src="panel-approve.png" alt="" style="top:-697px"></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Each rule, for you</b>Role, separation of duties, sub-tasks, fields.</p>
+    <p><b>Checked with Jira</b>Its own transitions check, asked as you.</p>
+    <p><b>The fix in place</b>Ask the role, fill the field, make the move.</p>
+  </div>
+
+  <div class="foot">The rules your site already has, checked against you and confirmed by Jira's own transitions check. Nothing to set up.</div>
+</body></html>
