@@ -290,3 +290,16 @@ export function saveAndLabel(moveName: string): string {
 export function firstName(displayName: string): string {
   return displayName.trim().split(/\s+/)[0] ?? displayName;
 }
+
+/** A rule's line under "Rules on this move". When the rule says what the row's headline already
+ *  says, its detail becomes the line, so the same sentence never appears twice. */
+export function ruleLine(r: Reason, line: StateLine): { main: string; detail?: string } {
+  const headline = [line.lead, ...line.body.map((x) => x.t)].join(' ').replace(/\s+/g, ' ').trim();
+  return r.detail && headline.includes(r.sentence.trim()) ? { main: r.detail } : { main: r.sentence, detail: r.detail };
+}
+
+/** " to Approved", or nothing when the move is named after its target (Done to Done). */
+export function targetSuffix(m: MoveVerdict): string {
+  return m.toStatus.name.toLowerCase() === m.name.toLowerCase() ? '' : ` to ${m.toStatus.name}`;
+}
+

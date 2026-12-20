@@ -134,7 +134,7 @@ The reference model is a second, smaller implementation of the common rules. It 
 
 **Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
 
-**Tests**: 73 backend tests (`npm test`) and 25 UI tests (`npm run test:ui`):
+**Tests**: 73 backend tests (`npm test`) and 28 UI tests (`npm run test:ui`):
 - every system rule,
 - the ALL and ANY logic,
 - the oracle merge,

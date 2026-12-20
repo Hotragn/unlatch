@@ -7,7 +7,7 @@ import { forwardRef, lazy, Suspense, useImperativeHandle, useRef, useState } fro
 import type { Audience, IssueVerdict, MoveVerdict, Reason } from '@engine/types';
 import type { AskResult, Host, UnlatchApi } from '../api/types';
 import {
-  askAudiences, askLabel, blockingItems, doorKind, fieldFixes, firstFix, stateLine, speakAs, subtaskHelper,
+  askAudiences, askLabel, blockingItems, doorKind, fieldFixes, firstFix, ruleLine, stateLine, speakAs, subtaskHelper, targetSuffix,
 } from '../lib/rows';
 import { jiraSays, moveLabel } from '../lib/labels';
 import { ConfidenceTag } from './Confidence';
@@ -234,9 +234,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
     return null;
   };
 
-  // The row's headline, so a rule that says the same thing shows its detail instead of repeating it.
-  const headline = [line.lead, ...line.body.map((x) => x.t)].join(' ').replace(/\s+/g, ' ').trim();
-  const ruleText = (r: Reason) => (r.detail && headline.includes(r.sentence.trim()) ? { main: r.detail, detail: undefined } : { main: r.sentence, detail: r.detail });
+  const ruleText = (r: Reason) => ruleLine(r, line);
   const ruleWord = (r: Reason) => (r.passed === true ? 'Met:' : r.passed === false ? 'Not met:' : 'Can’t check:');
   const kindWord = (r: Reason) => (r.kind === 'condition' ? 'Condition' : r.kind === 'validator' ? 'Validator' : 'Permission');
 
@@ -256,7 +254,7 @@ export const MoveRow = forwardRef<RowHandle, Props>(function MoveRow(
         <div className="move-main">
           <div className="move-title">
             <span className="move-name">{move.name}</span>
-            {move.toStatus.name.toLowerCase() !== move.name.toLowerCase() && <span className="move-to"> to {move.toStatus.name}</span>}
+            {targetSuffix(move) && <span className="move-to">{targetSuffix(move)}</span>}
           </div>
           <p className="move-state">
             <span className="lead">{speakAs(line.lead, subject)}</span>

@@ -3,7 +3,7 @@ import { evaluateIssue } from '@engine/evaluate';
 import { F, PEOPLE, ROLE, S, issue, purchaseDirectory, purchaseWorkflow, viewer } from '@fixtures/purchase';
 import type { IssueVerdict, MoveVerdict } from '@engine/types';
 import {
-  askAudiences, blockingItems, boldNames, captionText, doorKind, fieldFixes, rowRank, saveAndLabel, sortMoves, stateLine, subtaskHelper,
+  askAudiences, blockingItems, boldNames, captionText, doorKind, fieldFixes, rowRank, ruleLine, saveAndLabel, sortMoves, stateLine, subtaskHelper, targetSuffix,
 } from '../src/lib/rows';
 import { jiraSays, moveLabel, stripLabel } from '../src/lib/labels';
 import { inputKind, savedSentence, shapeValue } from '../src/lib/fieldValue';
@@ -209,3 +209,21 @@ describe('sub-task block with a required field behind it (practice UNLP-2)', () 
     expect(subtaskHelper(2, ['Due date'])).toBe('Finish both, then fill in Due date when you make the move.');
   });
 });
+
+describe('rule lines and move titles', () => {
+  const line = { lead: 'Not available to you.', body: [{ t: 'Nobody in this project can make this move right now.' }] };
+  it('shows the detail instead of repeating the headline', () => {
+    const r = { sentence: 'Nobody in this project can make this move right now.', detail: 'Only the Legal role can make it, and it has no members.' } as Parameters<typeof ruleLine>[0];
+    expect(ruleLine(r, line)).toEqual({ main: 'Only the Legal role can make it, and it has no members.' });
+  });
+  it('keeps a different sentence with its detail', () => {
+    const r = { sentence: 'You moved this item, so someone else has to make this move.', detail: 'This keeps one person from both doing and checking the same step.' } as Parameters<typeof ruleLine>[0];
+    expect(ruleLine(r, line)).toEqual({ main: r.sentence, detail: r.detail });
+  });
+  it('drops "to Done" when the move is named after its target', () => {
+    const m = (name: string, to: string) => ({ name, toStatus: { id: '1', name: to, category: 'done' } }) as MoveVerdict;
+    expect(targetSuffix(m('Done', 'Done'))).toBe('');
+    expect(targetSuffix(m('Approve', 'Approved'))).toBe(' to Approved');
+  });
+});
+
