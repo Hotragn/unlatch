@@ -110,13 +110,13 @@ permissions:
     styles:
       - unsafe-inline
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/de2b21ae-c66e-463c-a582-5bf37f269054
   runtime:
     name: nodejs24.x
     memoryMB: 256
-  # Atlassian requires app.rovo metadata for rovo:skill apps from 2027-01-05. Forge CLI 16.2.0
-  # (@forge/manifest 13.11.0) does not accept it yet; add this back once the CLI does:
-  # rovo:
-  #   tag: unlatch
-  #   description: Explains why a Jira work item can't move for you and what will unblock it
-  #   keywords: [workflow, transitions, blockers, approvals]
+  # Required for rovo:skill apps from 2027-01-05. forge lint and forge deploy accept it;
+  # the offline schema in @forge/manifest 13.11.0 doesn't list it yet (see check-manifest.cjs).
+  rovo:
+    tag: unlatch
+    description: Explains why a Jira work item can't move for you and what will unblock it
+    keywords: [workflow, transitions, blockers, approvals]

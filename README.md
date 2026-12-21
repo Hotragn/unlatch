@@ -194,7 +194,7 @@ design/                 logo, tokens, contrast measurements, screen specs
 - Status history comes from the item's changelog. Very long histories are read up to what the issue endpoint returns.
 - The audit reads up to 500 open items per project. Above that it shows the count with a "+".
 - Rules that use a permission Jira doesn't know (an app's own permission) are labelled "can't check".
-- Atlassian requires `app.rovo` metadata for skill apps from 2027-01-05. The block is ready in manifest.yml but commented out, because Forge CLI 16.2.0 doesn't accept it yet.
+- The `app.rovo` block Atlassian requires for skill apps from 2027-01-05 is in manifest.yml, and `forge lint` and `forge deploy` accept it. The offline schema in @forge/manifest 13.11.0 doesn't list it yet, so `npm run check:manifest` reports it as a note.
 
 ## License
 MIT. See [LICENSE](LICENSE). The `@forge/*` packages it depends on are Atlassian's, under the Atlassian Developer Terms.
