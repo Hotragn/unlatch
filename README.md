@@ -66,6 +66,8 @@ Atlassian's built-in Rovo skill explains a workflow in general. Unlatch answers 
 
 It also isn't a stale-work finder. Apps that flag stuck work look at age, owners and "is blocked by" links. Unlatch looks at the workflow's own rules, the conditions and validators that decide whether this person can make this move now.
 
+And it isn't only an admin tool. Workflow analysers for admins, some with an access simulator, answer the question from the workflow editor's side. Unlatch puts the answer on the item, for the person who is stuck, checks it against Jira's own transitions check run as that person, and offers the fix right there.
+
 ## How it works
 
 ```
