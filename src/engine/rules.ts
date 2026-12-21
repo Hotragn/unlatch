@@ -40,7 +40,7 @@ export function list(items: string[]): string {
 
 // ---------------- Conditions ----------------
 
-/** system:restrict-issue-transition — true if ANY criterion matches. */
+/** system:restrict-issue-transition: true if ANY criterion matches. */
 export class RestrictIssueTransition extends RuleEvaluator {
   readonly ruleKey = 'system:restrict-issue-transition';
   readonly kind = 'condition' as const;
@@ -145,7 +145,7 @@ export class RestrictIssueTransition extends RuleEvaluator {
   }
 }
 
-/** system:separation-of-duties — the person who made an earlier move can't make this one. */
+/** system:separation-of-duties: the person who made an earlier move can't make this one. */
 export class SeparationOfDuties extends RuleEvaluator {
   readonly ruleKey = 'system:separation-of-duties';
   readonly kind = 'condition' as const;
@@ -166,7 +166,7 @@ export class SeparationOfDuties extends RuleEvaluator {
   }
 }
 
-/** system:parent-or-child-blocking-condition — every child must be in one of the listed statuses. */
+/** system:parent-or-child-blocking-condition: every child must be in one of the listed statuses. */
 export class ChildBlockingCondition extends RuleEvaluator {
   readonly ruleKey = 'system:parent-or-child-blocking-condition';
   readonly kind = 'condition' as const;
@@ -229,7 +229,7 @@ export class PreviousStatusCondition extends RuleEvaluator {
   }
 }
 
-/** system:check-field-value — the item's field must match the configured value(s). */
+/** system:check-field-value: the item's field must match the configured value(s). */
 export class CheckFieldValue extends RuleEvaluator {
   readonly ruleKey = 'system:check-field-value';
   readonly kind = 'condition' as const;
@@ -281,7 +281,7 @@ export class CheckFieldValue extends RuleEvaluator {
   }
 }
 
-/** system:restrict-from-all-users — nobody can make this move by hand. */
+/** system:restrict-from-all-users: nobody can make this move by hand. */
 export class RestrictFromAllUsers extends RuleEvaluator {
   readonly ruleKey = 'system:restrict-from-all-users';
   readonly kind = 'condition' as const;
@@ -311,7 +311,7 @@ export class ApprovalCondition extends RuleEvaluator {
 
 // ---------------- Validators ----------------
 
-/** system:validate-field-value — one rule key, several rule types. */
+/** system:validate-field-value: one rule key, several rule types. */
 export class ValidateFieldValue extends RuleEvaluator {
   readonly ruleKey = 'system:validate-field-value';
   readonly kind = 'validator' as const;
@@ -443,7 +443,7 @@ export class PermissionValidator extends RuleEvaluator {
   }
 }
 
-/** system:parent-or-child-blocking-validator — the parent must be in one of the listed statuses. */
+/** system:parent-or-child-blocking-validator: the parent must be in one of the listed statuses. */
 export class ParentBlockingValidator extends RuleEvaluator {
   readonly ruleKey = 'system:parent-or-child-blocking-validator';
   readonly kind = 'validator' as const;
