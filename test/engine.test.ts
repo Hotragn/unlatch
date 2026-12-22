@@ -212,6 +212,18 @@ describe('every other system rule', () => {
     expect(rule(opt).detail).toBe('Cost centre is empty.');
   });
 
+  it('validate-field-value: a required Comment is left to Jira, never reported as filled in', () => {
+    const r = { ruleKey: 'system:validate-field-value', parameters: { ruleType: 'fieldRequired', fieldsRequired: 'comment' } };
+    const noComments = rule(r, S.review, priya, { fields: { comment: { comments: [], maxResults: 0, total: 0, startAt: 0 } } });
+    expect(noComments.passed).toBeNull();
+    expect(noComments.sentence).toBe('This move needs a comment written with it. Jira checks that when you make the move.');
+    expect(noComments.fix).toBeUndefined();
+    // Other required fields on the same rule are still checked first.
+    const both = rule({ ruleKey: 'system:validate-field-value', parameters: { ruleType: 'fieldRequired', fieldsRequired: `comment,${F.amount}` } }, S.review, priya, { fields: { [F.amount]: null } });
+    expect(both.passed).toBe(false);
+    expect(both.fix).toMatchObject({ type: 'fill-field', fieldId: F.amount });
+  });
+
   it('validate-field-value: changed, single value, date comparisons', () => {
     expect(rule({ ruleKey: 'system:validate-field-value', parameters: { ruleType: 'fieldChanged', fieldKey: F.amount, groupsExemptFromValidation: GROUP.finance } }).sentence).toBe("You'll need to change Amount as part of this move.");
     expect(rule({ ruleKey: 'system:validate-field-value', parameters: { ruleType: 'fieldChanged', fieldKey: F.amount, groupsExemptFromValidation: GROUP.finance } }, S.awaiting, { ...priya, groupIds: [GROUP.finance] }).passed).toBe(true);

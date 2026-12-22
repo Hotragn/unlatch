@@ -52,7 +52,7 @@ If nobody can make a move at all, for example because the only role allowed has 
 
 **For Rovo**: an Unlatch agent, two actions and a skill.
 - `explain-blockers` (GET). Ask "Why can't I approve UNLP-1?" in Rovo chat and the agent answers from the same engine, with the same labels. It never names role members, because the action never returns them.
-- `make-move` (UPDATE). Ask "Send UNLP-7 for approval". The agent confirms with you, then the action checks the move against the rules before it touches Jira. If a rule hides the move, nothing changes and you get the reasons. If the move only needs a field, the agent asks you for the value, saves it, and makes the move. Rovo has an open report that it can't move items whose move has a field validator ([ROVO-419](https://jira.atlassian.com/browse/ROVO-419)), and a request for agents to check before they act ([JRACLOUD-98947](https://jira.atlassian.com/browse/JRACLOUD-98947)). Unlatch checks the workflow rules before it moves anything, and asks for the fields a validator needs.
+- `make-move` (UPDATE). Ask "Send UNLP-7 for approval". The agent confirms with you, then the action checks the move against the rules before it touches Jira. If a rule hides the move, nothing changes and you get the reasons. If the move only needs a field, the agent asks you for the value, saves it, and makes the move. Rovo has an open ticket saying it can't move a work item when the move has a field value validator ([ROVO-419](https://jira.atlassian.com/browse/ROVO-419)). Unlatch checks the workflow rules before it moves anything, and asks for the field values a required-field validator needs. A validator that needs a comment typed with the move isn't handled yet: Unlatch marks it "can't check" and Jira decides.
 - The skill packages both actions, so other Rovo agents can use them.
 
 | Project page: audit, See as and the practice guide | Panel in dark mode: a field to fill, and a move only the reporter or an admin can make |
@@ -62,7 +62,7 @@ If nobody can make a move at all, for example because the only role allowed has 
 The screenshots come from the local preview with sample data (`static/app/scripts/screenshots.mjs`), not from a live site. Every state the panel can show is in [docs/screenshots](docs/screenshots). The left half of the top image is a drawn illustration of a status menu, not a Jira screenshot (design/hero/).
 
 ### How it differs from Jira's "Explain workflow"
-Atlassian's built-in Rovo skill explains a workflow in general. Unlatch answers for one person and one item. It evaluates each rule against you, checks the result with Jira, gives you the fix in place, and gives admins an audit of moves nobody can make.
+Atlassian's built-in Explain workflow skill, which you can open from a work item's status menu, explains the workflow and how to move between statuses. For conditions, it doesn't show the user, group, permission or field the rule names. Unlatch answers for one person and one item. It evaluates each rule against you, checks the result with Jira, gives you the fix in place, and gives admins an audit of moves nobody can make.
 
 It also isn't a stale-work finder. Apps that flag stuck work look at age, owners and "is blocked by" links. Unlatch looks at the workflow's own rules, the conditions and validators that decide whether this person can make this move now.
 
@@ -115,7 +115,7 @@ The engine is pure and deterministic, so the panel, the audit, the Rovo actions,
 | Anything else | "Unlatch can't check this rule." Jira has the final say. |
 
 ### Privacy
-By default Unlatch names roles and groups, never their members. That is one step past Atlassian's own "Explain workflow", which hides role and group names in conditions. I think it's the right step: project members can already see project role names, and naming the role is what lets you ask it. A Jira admin can turn on names in the settings page. Asking a role sends a Jira notification that the server resolves; the member list never reaches the browser. Unlatch stores only its settings and the practice project record in Forge storage. It has no external egress.
+By default Unlatch names roles and groups, never their members. That is one step past Atlassian's own "Explain workflow", which doesn't show the user, group, permission or field named in a condition. I think it's the right step: project members can already see project role names, and naming the role is what lets you ask it. A Jira admin can turn on names in the settings page. Asking a role sends a Jira notification that the server resolves; the member list never reaches the browser. Unlatch stores only its settings and the practice project record in Forge storage. It has no external egress.
 
 ## Evaluation
 
@@ -136,7 +136,7 @@ The reference model is a second, smaller implementation of the common rules. It 
 
 **Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
 
-**Tests**: 73 backend tests (`npm test`) and 28 UI tests (`npm run test:ui`):
+**Tests**: 74 backend tests (`npm test`) and 28 UI tests (`npm run test:ui`):
 - every system rule,
 - the ALL and ANY logic,
 - the oracle merge,

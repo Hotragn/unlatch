@@ -332,8 +332,17 @@ export class ValidateFieldValue extends RuleEvaluator {
   }
 
   private required(rule: RuleConfig, ctx: EvalContext, message?: string): RuleResult {
-    const fields = splitList(this.p(rule, 'fieldsRequired'));
+    const all = splitList(this.p(rule, 'fieldsRequired'));
+    // A required Comment means a comment typed with the move (as in ROVO-419). The item's
+    // comment list can't answer that, so Unlatch leaves it to Jira instead of guessing.
+    const wantsComment = all.some((f) => f.toLowerCase() === 'comment');
+    const fields = all.filter((f) => f.toLowerCase() !== 'comment');
     const missing = fields.filter((f) => isEmptyValue(ctx.fieldValue(f)));
+    if (missing.length === 0 && wantsComment) {
+      return this.result(null, 'This move needs a comment written with it. Jira checks that when you make the move.', {
+        detail: message ? `Your admin's message: "${message}"` : undefined,
+      });
+    }
     if (missing.length === 0) {
       return this.result(true, `${list(fields.map((f) => ctx.fieldName(f)))} ${fields.length > 1 ? 'are' : 'is'} filled in.`);
     }
