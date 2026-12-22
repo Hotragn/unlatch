@@ -59,7 +59,7 @@ If nobody can make a move at all, for example because the only role allowed has 
 |---|---|
 | ![Project page](docs/screenshots/project-page.png) | ![Panel, dark](docs/screenshots/panel-dark.png) |
 
-The screenshots come from the local preview with sample data (`static/app/scripts/screenshots.mjs`), not from a live site. Every state the panel can show is in [docs/screenshots](docs/screenshots). The left half of the top image is a drawn illustration of a status menu, not a Jira screenshot (design/hero/).
+The screenshots come from the local preview with sample data (`static/app/scripts/screenshots.mjs`), not from a live site. As of Dec 22, 2026, Unlatch is deployed and installed on a Jira Cloud site but hasn't been exercised there in a browser, so every image here is from the preview. Every state the panel can show is in [docs/screenshots](docs/screenshots). The left half of the top image is a drawn illustration of a status menu, not a Jira screenshot (design/hero/).
 
 ### How it differs from Jira's "Explain workflow"
 Atlassian's built-in Explain workflow skill, which you can open from a work item's status menu, explains the workflow and how to move between statuses. For conditions, it doesn't show the user, group, permission or field the rule names. Unlatch answers for one person and one item. It evaluates each rule against you, checks the result with Jira, gives you the fix in place, and gives admins an audit of moves nobody can make.
@@ -134,7 +134,7 @@ These are measured numbers. `npm run eval` reproduces the offline ones.
 
 The reference model is a second, smaller implementation of the common rules. It catches logic slips, and it found one: an empty number field compared with "not equal" was treated as failing. I fixed it in the engine. Both models were written for this project, so this is a consistency check, not ground truth. The engine also follows Jira where Jira's behaviour surprises people. For example, the sub-task rule lets a move through when there are no sub-tasks at all; Atlassian confirmed this as "Not a bug" in [JRACLOUD-100341](https://jira.atlassian.com/browse/JRACLOUD-100341), and a test pins it.
 
-**Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. *Results will be added here after the first deployment.*
+**Live**: `npm run eval:live` compares the engine with Jira's own transitions check on every open item of a real site, for the token owner. Unlatch was deployed to production and installed on a Jira Cloud demo site on Dec 21, 2026. This comparison hasn't been run there yet, so there is no live number in this README.
 
 **Tests**: 74 backend tests (`npm test`) and 28 UI tests (`npm run test:ui`):
 - every system rule,
@@ -153,7 +153,7 @@ The reference model is a second, smaller implementation of the common rules. It 
 
 ## Try it
 
-- **Install on a Jira Cloud site:** *sharing link added after deployment.*
+- **Install on a Jira Cloud site:** use the installation link on the Devpost page (production build, App ID de2b21ae-c66e-463c-a582-5bf37f269054).
 - **Then:** Jira settings → Apps → Unlatch → **Create practice project** ([before](docs/screenshots/admin-create.png), [after](docs/screenshots/admin-page.png)). When it's built, the card lists the items to try, with their real keys.
 - **Run locally:**
   ```
